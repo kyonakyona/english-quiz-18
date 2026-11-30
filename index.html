@@ -2770,7 +2770,7 @@ window.QuizPuzzles = {"wordsearch": {"size": 12, "rows": ["CPTAPIRHGWPR", "RPEMU
       var done = (a[q.id] || '') === q.word;
       return '<div class="qcard' + (done ? ' answered' : '') + '" id="spell-' + q.id + '" style="border:0;box-shadow:none;padding:0 0 14px">' +
         '<div class="qhead"><span class="qno">' + q.id + '</span><span class="qtag b">철자 블록</span><span class="qpoint">2점</span></div>' +
-        '<div class="qbody">' + esc(q.meaning) + '에 해당하는 단어를 블록으로 만들어 보세요.' +
+        '<div class="qbody">' + esc(q.meaning) + ' — 이 뜻에 해당하는 단어를 블록으로 만들어 보세요.' +
         '<div class="qclue-ko">💡 ' + q.word.length + '글자</div></div>' +
         '<div class="spell-slots" data-spell-slots="' + q.id + '">' + slots + '</div>' +
         '<div class="spell-blocks">' + blocks + '</div>' +
