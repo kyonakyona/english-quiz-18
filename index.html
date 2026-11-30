@@ -118,6 +118,8 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
 .btn-primary { background: var(--ink); color: #fbfaf6; border-color: var(--ink); box-shadow: 0 8px 18px -14px rgba(31, 41, 55, .9); }
 .btn-forest { background: var(--leaf); color: #f6fffa; border-color: var(--leaf-deep); box-shadow: 0 8px 18px -14px rgba(36, 83, 69, .95); }
 .btn-ghost { background: rgba(255, 255, 255, .85); color: var(--ink-soft); }
+.btn-teacher { background: var(--hl-y); border-color: var(--hl-y-line); color: #7a5410; font-weight: 800; box-shadow: 0 2px 0 rgba(217, 164, 65, .18); }
+.btn-teacher:active { box-shadow: none; }
 .btn-sm { padding: 7px 12px; font-size: 12.5px; min-height: 34px; border-radius: 9px; }
 .btn-block { width: 100%; }
 .btn[disabled] { opacity: .45; pointer-events: none; }
@@ -437,6 +439,14 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
 .modal-head h2 { font-size: 17px; display: flex; align-items: center; gap: 8px; font-weight: 800; }
 .sheet-close { width: 34px; height: 34px; border-radius: 99px; background: #f2efe4; display: grid; place-items: center; font-size: 16px; }
 
+/* teacher screen */
+.teacher-wrap { padding: 8px 0 12px; }
+.teacher-hero { padding-top: 6px; }
+.teacher-gate { max-width: 420px; margin: 0 auto; }
+.teacher-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 14px 0 12px; }
+.teacher-head h1 { font-size: 18px; font-weight: 800; display: flex; align-items: center; gap: 8px; }
+.teacher-tools { display: grid; gap: 8px; margin-top: 14px; }
+
 /* teacher */
 .t-summary { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-bottom: 12px; }
 .t-class { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; }
@@ -510,9 +520,9 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
         <span>Lesson 8 · 어휘 50문항 수업노트</span>
       </div>
     </div>
-    <div class="topbar-actions" id="topbar-actions" hidden>
+    <div class="topbar-actions" id="topbar-actions">
       <button class="icon-btn" id="btn-qr" title="QR · 링크 공유" aria-label="QR · 링크 공유">📱</button>
-      <button class="btn btn-ghost btn-sm" id="btn-teacher">👩‍🏫 교사용</button>
+      <button class="btn btn-teacher btn-sm" id="btn-teacher" aria-label="교사용 화면 열기">👩‍🏫 교사용</button>
     </div>
   </div>
 </header>
@@ -521,6 +531,7 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
   <section id="screen-login" class="screen" aria-label="로그인"></section>
   <section id="screen-quiz" class="screen" aria-label="퀴즈" hidden></section>
   <section id="screen-result" class="screen" aria-label="채점 결과" hidden></section>
+  <section id="screen-teacher" class="screen" aria-label="교사용" hidden></section>
 </main>
 
 <div id="modal-root"></div>
@@ -1652,18 +1663,16 @@ window.QuizPuzzles = {"wordsearch": {"size": 12, "rows": ["CPTAPIRHGWPR", "RPEMU
       function placeFormat(m, grid) {
         var data = (EC_BITS[ec] << 3) | m;
         var bitsF = bchTypeInfo(data);
-        for (var i2 = 0; i2 < 15; i2++) {
-          var bit = (bitsF >> i2) & 1;
-          if (i2 < 6) { grid[i2][8] = bit; }
-          else if (i2 < 8) { grid[i2 + 1][8] = bit; }
-          else { grid[size - 15 + i2][8] = bit; }
-        }
-        for (i2 = 0; i2 < 15; i2++) {
-          bit = (bitsF >> i2) & 1;
-          if (i2 < 8) { grid[8][size - i2 - 1] = bit; }
-          else if (i2 < 9) { grid[8][15 - i2 - 1 + 1] = bit; }
-          else { grid[8][15 - i2 - 1] = bit; }
-        }
+        function fbit(i2) { return (bitsF >> i2) & 1; }
+        /* 복사본 1 — 좌상단: 세로 6칸 + (7,8)·(8,8)·(8,7) + 가로 6칸 */
+        for (var i2 = 0; i2 < 6; i2++) { grid[i2][8] = fbit(i2); }
+        grid[7][8] = fbit(6);
+        grid[8][8] = fbit(7);
+        grid[8][7] = fbit(8);
+        for (i2 = 9; i2 < 15; i2++) { grid[8][14 - i2] = fbit(i2); }
+        /* 복사본 2 — 오른쪽 가로 8칸 + 아래 세로 7칸 */
+        for (i2 = 0; i2 < 8; i2++) { grid[8][size - 1 - i2] = fbit(i2); }
+        for (i2 = 8; i2 < 15; i2++) { grid[size - 15 + i2][8] = fbit(i2); }
         grid[size - 8][8] = 1;
         if (version >= 7) {
           var vBits = bchVersion(version);
@@ -1895,7 +1904,11 @@ window.QuizPuzzles = {"wordsearch": {"size": 12, "rows": ["CPTAPIRHGWPR", "RPEMU
     if (!db.seeds) { db.seeds = D.SEEDS.slice(0); }
     try { sessionId = localStorage.getItem(SESS); } catch (e) { sessionId = null; }
     if (sessionId && !(db.users && db.users[sessionId])) { sessionId = null; }
-    if (sessionId) {
+    if (teacherMode()) {
+      /* 교사용 전용 주소: 학생 자동 로그인은 건너뛰고 곧바로 교사 비밀번호 화면.
+         학생 세션은 지우지 않아서 [← 학생 화면으로]로 돌아갈 수 있다. */
+      openTeacherScreen();
+    } else if (sessionId) {
       showQuiz();
     } else {
       showLogin('id');
@@ -1911,9 +1924,11 @@ window.QuizPuzzles = {"wordsearch": {"size": 12, "rows": ["CPTAPIRHGWPR", "RPEMU
     try { localStorage.removeItem(SESS); } catch (e) { }
     $('#screen-quiz').hidden = true;
     $('#screen-result').hidden = true;
+    var tsc = $('#screen-teacher');
+    if (tsc) { tsc.hidden = true; tsc.innerHTML = ''; }
     var scr = $('#screen-login');
     scr.hidden = false;
-    $('#topbar-actions').hidden = true;
+    $('#topbar-actions').hidden = false;
     scr.innerHTML = loginHTML(step, extra || {});
     bindLogin(step, extra || {});
     var input = $('#login-id');
@@ -2080,6 +2095,8 @@ window.QuizPuzzles = {"wordsearch": {"size": 12, "rows": ["CPTAPIRHGWPR", "RPEMU
   function showQuiz() {
     $('#screen-login').hidden = true;
     $('#screen-result').hidden = true;
+    var tsc = $('#screen-teacher');
+    if (tsc) { tsc.hidden = true; }
     var scr = $('#screen-quiz');
     scr.hidden = false;
     $('#topbar-actions').hidden = false;
@@ -2118,7 +2135,7 @@ window.QuizPuzzles = {"wordsearch": {"size": 12, "rows": ["CPTAPIRHGWPR", "RPEMU
       '<h4>📌 저장 · 배포 안내</h4>' +
       '<p>이 퀴즈는 <b>GitHub Pages</b>(kyonakyona.github.io/english-quiz-18)에 배포된 단일 HTML 파일이에요. 답안과 점수는 지금 쓰는 <b>이 기기의 브라우저(localStorage)</b>에만 저장돼요.</p>' +
       '<p>같은 학번+비밀번호로 다시 들어오면 <b>답안이 그대로 복원</b>되고, 반별 등수는 이 기기에 쌓인 기록으로 계산돼요. 다른 기기에서 풀면 그 기기 기록으로 따로 쌓여요.</p>' +
-      '<p>위쪽 <b>📱 QR</b> 버튼으로 학급에 공유하고, <b>👩‍🏫 교사용</b>(비밀번호 english · 2024)에서 반별 요약과 CSV를 내려받을 수 있어요.</p>' +
+      '<p>위쪽 <b>📱 QR</b> 버튼에서 <b>학생용</b>과 <b>교사용</b> QR을 따로 만들 수 있어요. <b>👩‍🏫 교사용</b>(비밀번호 english · 2024)은 주소 뒤에 <b>?mode=teacher</b>를 붙이면 학생 화면 없이 바로 열려요.</p>' +
       '</div>';
 
     renderTabs();
@@ -3089,13 +3106,32 @@ window.QuizPuzzles = {"wordsearch": {"size": 12, "rows": ["CPTAPIRHGWPR", "RPEMU
   }
 
   /* --------------------------------------------------------------- 교사용 */
-  function openTeacherModal() {
-    var root = $('#modal-root');
-    root.innerHTML = '<div class="modal" id="modal"><div class="modal-box" id="modal-box"></div></div>';
-    $('#modal').addEventListener('click', function (e) {
-      if (e.target.id === 'modal') { closeModal(); }
-    });
+  /* 교사용 전용 주소: ?mode=teacher 또는 #teacher */
+  function teacherMode() {
+    var s = String(location.search || '');
+    if (/(^|[?&])mode=teacher(&|$)/.test(s)) { return true; }
+    var h = String(location.hash || '').toLowerCase();
+    return h === '#teacher' || h === '#teacher-mode';
+  }
+
+  function openTeacherScreen() {
+    flushSave();
+    closeModal();
+    $('#screen-login').hidden = true;
+    $('#screen-quiz').hidden = true;
+    $('#screen-result').hidden = true;
+    $('#topbar-actions').hidden = false;
+    var scr = $('#screen-teacher');
+    scr.hidden = false;
     teacherGate();
+    try { window.scrollTo({ top: 0 }); } catch (e) { }
+  }
+
+  function backToStudent() {
+    var scr = $('#screen-teacher');
+    if (scr) { scr.innerHTML = ''; scr.hidden = true; }
+    if (sessionId && db && db.users && db.users[sessionId]) { showQuiz(); }
+    else { showLogin('id'); }
   }
 
   function closeModal() {
@@ -3103,33 +3139,56 @@ window.QuizPuzzles = {"wordsearch": {"size": 12, "rows": ["CPTAPIRHGWPR", "RPEMU
   }
 
   function teacherGate() {
-    var box = $('#modal-box');
-    box.innerHTML =
-      '<div class="modal-head"><h2>👩‍🏫 교사용</h2><button class="sheet-close" id="modal-close">✕</button></div>' +
-      '<div class="card">' +
-      '<p style="font-size:13px;color:#4b5563;font-weight:700">교사 비밀번호를 입력하세요.</p>' +
-      '<div class="field" style="margin-top:10px"><input class="input" id="teacher-pw" type="password" placeholder="교사 비밀번호" autocomplete="off"></div>' +
+    var scr = $('#screen-teacher');
+    scr.innerHTML =
+      '<div class="teacher-wrap">' +
+      '<div class="login-hero teacher-hero">' +
+      '<div class="mascot">👩‍🏫</div>' +
+      '<h1>교사용 <em>' + esc(META.title || 'Lesson 8') + '</em></h1>' +
+      '<p>' + esc(META.book || '') + ' · 반별 요약 · 학생별 기록 · 문항별 정답률 · CSV</p>' +
+      '</div>' +
+      '<div class="card teacher-gate">' +
+      '<div class="field"><label for="teacher-pw">교사 비밀번호</label>' +
+      '<input class="input" id="teacher-pw" type="password" autocomplete="off" enterkeyhint="go" placeholder="교사 비밀번호"></div>' +
       '<div class="id-preview" id="teacher-msg" style="min-height:0;padding:0;background:transparent"></div>' +
-      '<button class="btn btn-primary btn-block" id="teacher-go">들어가기</button>' +
+      '<button class="btn btn-primary btn-block" id="teacher-go" style="font-size:16px;padding:14px">교사용 열기</button>' +
+      '</div>' +
+      '<p class="login-foot">🔒 교사 비밀번호는 <b>english</b> 또는 <b>2024</b>예요.<br>' +
+      '이 화면 주소 뒤에 <b>?mode=teacher</b>를 붙여 즐겨찾기해 두면 학생 화면을 거치지 않고 바로 열려요.</p>' +
+      '<button class="btn btn-ghost btn-block" id="teacher-back" style="max-width:320px;margin:0 auto">← 학생 화면으로</button>' +
       '</div>';
-    $('#modal-close').addEventListener('click', closeModal);
+    $('#teacher-back').addEventListener('click', backToStudent);
     var go = function () {
       var pw = $('#teacher-pw').value;
       if (META.teacherPassword.indexOf(pw) === -1) {
         var m = $('#teacher-msg');
         m.className = 'id-preview bad';
         m.style.background = 'transparent';
-        m.textContent = '⚠️ 비밀번호가 맞지 않아요.';
+        m.textContent = '⚠️ 비밀번호가 맞지 않아요. (english · 2024)';
         return;
       }
-      renderTeacher();
+      renderTeacherScreen();
     };
     $('#teacher-go').addEventListener('click', go);
-    $('#teacher-pw').addEventListener('keydown', function (e) { if (e.key === 'Enter') { go(); } });
+    $('#teacher-pw').addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); go(); } });
+    var input = $('#teacher-pw');
+    if (input) { setTimeout(function () { input.focus(); }, 120); }
   }
 
-  function renderTeacher() {
-    var box = $('#modal-box');
+  function renderTeacherScreen() {
+    var scr = $('#screen-teacher');
+    scr.innerHTML =
+      '<div class="teacher-wrap">' +
+      '<div class="teacher-head"><h1>👩‍🏫 교사용 대시보드</h1>' +
+      '<button class="btn btn-ghost btn-sm" id="teacher-back">← 학생 화면</button></div>' +
+      '<div id="teacher-body"></div>' +
+      '</div>';
+    $('#teacher-back').addEventListener('click', backToStudent);
+    renderTeacherPanels($('#teacher-body'));
+  }
+
+  function renderTeacherPanels(host) {
+    var box = host;
     var summary = C.classSummary(db);
     var all = [];
     summary.forEach(function (c) {
@@ -3171,7 +3230,6 @@ window.QuizPuzzles = {"wordsearch": {"size": 12, "rows": ["CPTAPIRHGWPR", "RPEMU
     }).join('');
 
     box.innerHTML =
-      '<div class="modal-head"><h2>👩‍🏫 교사용 대시보드</h2><button class="sheet-close" id="modal-close">✕</button></div>' +
       '<div class="seg" id="t-seg"><button class="on" data-tpane="class">반별 요약</button>' +
       '<button data-tpane="students">학생별 기록</button><button data-tpane="stats">문항별 정답률</button></div>' +
       '<div id="tpane"></div>' +
@@ -3212,7 +3270,7 @@ window.QuizPuzzles = {"wordsearch": {"size": 12, "rows": ["CPTAPIRHGWPR", "RPEMU
               saveNow();
             }
             toast(id + ' 비밀번호를 초기화했어요');
-            renderTeacher();
+            renderTeacherPanels(host);
           });
         });
       } else {
@@ -3230,13 +3288,12 @@ window.QuizPuzzles = {"wordsearch": {"size": 12, "rows": ["CPTAPIRHGWPR", "RPEMU
         pane(b.getAttribute('data-tpane'));
       });
     });
-    $('#modal-close').addEventListener('click', closeModal);
     $('#csv-btn').addEventListener('click', exportCSV);
     $('#csv-clear').addEventListener('click', function () {
       if (!window.confirm('체험용 샘플 기록 6개를 지울까요? (학생 기록은 그대로 남아요)')) { return; }
       db.seeds = [];
       saveNow();
-      renderTeacher();
+      renderTeacherPanels(host);
       toast('샘플 기록을 지웠어요');
     });
   }
@@ -3258,72 +3315,116 @@ window.QuizPuzzles = {"wordsearch": {"size": 12, "rows": ["CPTAPIRHGWPR", "RPEMU
   /* --------------------------------------------------------------- QR */
   var qrSvg = null;
   var qrUrl = '';
+  var qrTab = 'student';
+  var qrBase = '';
+
+  /* 공유용 기본 주소: 배포된 고정 주소(META.shareUrl) → 없으면 지금 주소 */
+  function shareBase() {
+    var s = META.shareUrl || '';
+    if (s) { return String(s); }
+    var href = String(location.href || '');
+    if (location.protocol === 'file:' || !href) { return ''; }
+    return href.split('#')[0].split('?')[0];
+  }
+  function teacherShareUrl(base) {
+    if (!base) { return ''; }
+    if (/[?&]mode=teacher(&|$)/.test(base)) { return base; }
+    return base + (base.indexOf('?') === -1 ? '?' : '&') + 'mode=teacher';
+  }
 
   function openQRModal() {
     var isFile = location.protocol === 'file:';
-    var guess = isFile ? '' : location.href;
+    qrTab = 'student';
+    qrBase = shareBase();
     qrSvg = null; qrUrl = '';
+    var manualField = !qrBase
+      ? '<div class="field" style="width:100%"><label for="qr-input">배포한 주소를 붙여넣으면 QR이 바로 만들어져요</label>' +
+        '<input class="input" id="qr-input" type="url" placeholder="https://..."></div>'
+      : (isFile
+        ? '<div class="field" style="width:100%"><label for="qr-input">다른 주소로 QR 만들기</label>' +
+          '<input class="input" id="qr-input" type="url" placeholder="https://..." value="' + esc(qrBase) + '"></div>'
+        : '');
     var root = $('#modal-root');
     root.innerHTML = '<div class="modal" id="modal"><div class="modal-box" id="modal-box">' +
       '<div class="modal-head"><h2>📱 QR · 링크 공유</h2><button class="sheet-close" id="modal-close">✕</button></div>' +
+      '<div class="seg" id="qr-seg"><button class="on" data-qr="student">👧 학생용</button>' +
+      '<button data-qr="teacher">👩‍🏫 교사용</button></div>' +
       '<div class="qr-box">' +
       '<div class="qr-frame" id="qr-frame"></div>' +
-      '<div class="qr-url" id="qr-url">' + (guess ? esc(guess) : '주소를 입력해 주세요') + '</div>' +
+      '<div class="qr-url" id="qr-url"></div>' +
       '<div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center">' +
       '<button class="btn btn-primary btn-sm" id="qr-copy">🔗 링크 복사</button>' +
       '<button class="btn btn-ghost btn-sm" id="qr-download">⬇️ QR 저장(SVG)</button>' +
       '</div>' +
-      '<div class="field" style="width:100%"><label for="qr-input">' + (isFile ? '배포한 주소를 붙여넣으면 QR이 바로 만들어져요' : '다른 주소로 QR 만들기') + '</label>' +
-      '<input class="input" id="qr-input" type="url" placeholder="https://..." value="' + esc(guess) + '"></div>' +
       '<p class="qr-tip" id="qr-tip"></p>' +
+      manualField +
       '</div></div></div>';
     $('#modal').addEventListener('click', function (e) { if (e.target.id === 'modal') { closeModal(); } });
     $('#modal-close').addEventListener('click', closeModal);
 
-    function render(url) {
+    function currentUrl() {
+      if (!qrBase) { return ''; }
+      return qrTab === 'teacher' ? teacherShareUrl(qrBase) : qrBase;
+    }
+
+    function paint() {
       var frame = $('#qr-frame');
       var tip = $('#qr-tip');
+      $$('#qr-seg button').forEach(function (b) {
+        b.classList.toggle('on', b.getAttribute('data-qr') === qrTab);
+      });
+      var url = currentUrl();
+      qrSvg = null; qrUrl = '';
       if (!url) {
         frame.innerHTML = '<p style="font-size:12px;color:#8b8d90;text-align:center;padding:20px">주소를 입력하면 QR이 나타나요</p>';
+        $('#qr-url').textContent = '주소를 입력해 주세요';
         tip.textContent = '배포한 주소(https://…)를 입력해 주세요.';
-        qrSvg = null;
         return;
       }
       var out = null;
       try { out = C.QR.toSVG(url, { size: 300, ec: 'M' }); } catch (e) { out = null; }
       if (!out) {
         frame.innerHTML = '<p style="font-size:12px;color:#9b2c3a;text-align:center;padding:20px">QR을 만들 수 없어요. 주소를 확인해 주세요.</p>';
-        qrSvg = null;
         return;
       }
       frame.innerHTML = out.svg;
-      qrSvg = out.svg;
-      qrUrl = url;
+      qrSvg = out.svg; qrUrl = url;
       $('#qr-url').textContent = url;
-      tip.innerHTML = isFile
-        ? '지금은 <b>이 기기 안의 파일(file://)</b>로 열려 있어요. 이 주소는 다른 사람이 열 수 없어요.<br>파일을 GitHub Pages 같은 곳에 올린 뒤 <b>https 주소</b>를 붙여넣으면 그 주소로 QR이 만들어져요.'
-        : '이 QR을 칠판에 띄우면 친구들이 바로 접속할 수 있어요. (QR 버전 v' + out.version + ' · 오류정정 ' + out.ec + ')';
+      var ver = ' (QR 버전 v' + out.version + ' · 오류정정 ' + out.ec + ')';
+      tip.innerHTML = qrTab === 'teacher'
+        ? '👩‍🏫 <b>교사용 QR</b> — 찍으면 학생 화면을 거치지 않고 <b>교사 비밀번호 화면</b>이 바로 열려요. 학생들에게 보여 주지 마세요.' + ver
+        : '👧 <b>학생용 QR</b> — 찍으면 학생 로그인 화면이 열려요. 교사용 주소(?mode=teacher)는 섞이지 않아요.' + ver;
     }
 
-    $('#qr-input').addEventListener('input', function () {
-      var v = $('#qr-input').value.trim();
-      render(v);
+    $$('#qr-seg button').forEach(function (b) {
+      b.addEventListener('click', function () {
+        qrTab = b.getAttribute('data-qr');
+        paint();
+      });
     });
+    var manual = $('#qr-input');
+    if (manual) {
+      manual.addEventListener('input', function () {
+        qrBase = manual.value.trim();
+        paint();
+      });
+    }
     $('#qr-copy').addEventListener('click', function () {
-      var v = $('#qr-input').value.trim() || location.href;
-      copyText(v);
+      var u = currentUrl();
+      if (!u) { toast('주소가 없어 복사할 수 없어요'); return; }
+      copyText(u);
     });
     $('#qr-download').addEventListener('click', function () {
-      if (!qrSvg) { toast('먼저 주소를 입력해 QR을 만들어 주세요'); return; }
+      if (!qrSvg) { toast('먼저 QR을 만들어 주세요'); return; }
       var blob = new Blob([qrSvg], { type: 'image/svg+xml' });
       var a = document.createElement('a');
       a.href = URL.createObjectURL(blob);
-      a.download = 'lesson8-quiz-qr.svg';
+      a.download = 'lesson8-quiz' + (qrTab === 'teacher' ? '-teacher' : '') + '-qr.svg';
       document.body.appendChild(a); a.click();
       setTimeout(function () { document.body.removeChild(a); }, 400);
       toast('QR 파일을 내려받았어요');
     });
-    render(guess);
+    paint();
   }
 
   function copyText(text) {
@@ -3345,7 +3446,7 @@ window.QuizPuzzles = {"wordsearch": {"size": 12, "rows": ["CPTAPIRHGWPR", "RPEMU
 
   /* --------------------------------------------------------------- 시작 */
   document.addEventListener('DOMContentLoaded', function () {
-    $('#btn-teacher').addEventListener('click', openTeacherModal);
+    $('#btn-teacher').addEventListener('click', openTeacherScreen);
     $('#btn-qr').addEventListener('click', openQRModal);
     boot();
   });
