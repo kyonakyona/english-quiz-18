@@ -512,6 +512,7 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
 
 /* desktop */
 @media (min-width: 720px) {
+  .tabs-in { flex-wrap: wrap; overflow-x: visible; }
   .ws-list { grid-template-columns: 1fr 1fr; }
   .t-summary { grid-template-columns: repeat(4, 1fr); }
   .ladder { grid-template-columns: minmax(0, 1fr) 120px minmax(0, 1fr); }
@@ -2334,6 +2335,7 @@ window.QuizPuzzles = {"wordsearch": {"size": 12, "rows": ["ACPIHSILOOFR", "HGOWP
         if (ch) { ui.cw[key] = ch; } else { delete ui.cw[key]; }
         refreshCwAnswers();
         updateProgress();
+        renderTabs();
         saveSoon();
         if (ch) { moveCw(r, c, 1); }
       });
@@ -2347,7 +2349,7 @@ window.QuizPuzzles = {"wordsearch": {"size": 12, "rows": ["ACPIHSILOOFR", "HGOWP
             delete ui.cw[prev.r + ',' + prev.c];
             var el2 = $('#section .cw-cell[data-r="' + prev.r + '"][data-c="' + prev.c + '"] input');
             if (el2) { el2.value = ''; el2.focus(); }
-            refreshCwAnswers(); updateProgress(); saveSoon();
+            refreshCwAnswers(); updateProgress(); renderTabs(); saveSoon();
           }
         } else if (e.key === 'ArrowRight') { e.preventDefault(); var n1 = cwStep(r, c, 1); if (n1) { focusCw(n1.r, n1.c); } }
         else if (e.key === 'ArrowLeft') { e.preventDefault(); var p1 = cwStep(r, c, -1); if (p1) { focusCw(p1.r, p1.c); } }
@@ -2697,6 +2699,7 @@ window.QuizPuzzles = {"wordsearch": {"size": 12, "rows": ["ACPIHSILOOFR", "HGOWP
         var card = $('#blank-' + qid);
         if (card) { card.classList.toggle('answered', inp.value.trim() !== ''); }
         updateProgress();
+        renderTabs();
         saveSoon();
       });
       inp.addEventListener('blur', function () { saveNow(); });
