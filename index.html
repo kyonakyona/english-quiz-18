@@ -522,7 +522,6 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
     </div>
     <div class="topbar-actions" id="topbar-actions">
       <button class="icon-btn" id="btn-qr" title="QR · 링크 공유" aria-label="QR · 링크 공유">📱</button>
-      <button class="btn btn-teacher btn-sm" id="btn-teacher" aria-label="교사용 화면 열기">👩‍🏫 교사용</button>
     </div>
   </div>
 </header>
@@ -1007,7 +1006,12 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
     book: '동아출판 중1 영어 (윤정미)',
     total: 50,
     pointsPer: 2,
-    teacherPassword: ['english', '2024'],
+    /* 교사용 비밀번호는 SHA-256 해시로만 둔다 (원문이 페이지 소스에 남지 않게).
+       hashPassword('teacher', pw) 값 — 검증: core.hashPassword */
+    teacherPasswordHash: [
+      'f3abe3439ec0100986736d4afc78a4d203828afedb3f2dc232fb52a142fdd72e',
+      'ed5bb7f472bf06f93904620c9e77b8d8426e11cfdb847d862657711c5c80a046'
+    ],
     storageKey: 'dy8quiz_v2',
     shareUrl: 'https://kyonakyona.github.io/english-quiz-18/'
   };
@@ -2135,7 +2139,7 @@ window.QuizPuzzles = {"wordsearch": {"size": 12, "rows": ["CPTAPIRHGWPR", "RPEMU
       '<h4>📌 저장 · 배포 안내</h4>' +
       '<p>이 퀴즈는 <b>GitHub Pages</b>(kyonakyona.github.io/english-quiz-18)에 배포된 단일 HTML 파일이에요. 답안과 점수는 지금 쓰는 <b>이 기기의 브라우저(localStorage)</b>에만 저장돼요.</p>' +
       '<p>같은 학번+비밀번호로 다시 들어오면 <b>답안이 그대로 복원</b>되고, 반별 등수는 이 기기에 쌓인 기록으로 계산돼요. 다른 기기에서 풀면 그 기기 기록으로 따로 쌓여요.</p>' +
-      '<p>위쪽 <b>📱 QR</b> 버튼에서 <b>학생용</b>과 <b>교사용</b> QR을 따로 만들 수 있어요. <b>👩‍🏫 교사용</b>(비밀번호 english · 2024)은 주소 뒤에 <b>?mode=teacher</b>를 붙이면 학생 화면 없이 바로 열려요.</p>' +
+      '<p>위쪽 <b>📱 QR</b> 버튼을 누르면 이 퀴즈의 <b>학생용 QR</b>과 링크가 바로 만들어져요.</p>' +
       '</div>';
 
     renderTabs();
@@ -3138,6 +3142,15 @@ window.QuizPuzzles = {"wordsearch": {"size": 12, "rows": ["CPTAPIRHGWPR", "RPEMU
     $('#modal-root').innerHTML = '';
   }
 
+  /* 교사용 비밀번호는 해시로만 보관한다 — 페이지 소스에도 원문이 남지 않게. */
+  function isTeacherPassword(pw) {
+    if (!pw) { return false; }
+    var plain = META.teacherPassword || [];
+    if (plain.indexOf(pw) !== -1) { return true; }
+    var hashes = META.teacherPasswordHash || [];
+    return hashes.indexOf(C.hashPassword('teacher', pw)) !== -1;
+  }
+
   function teacherGate() {
     var scr = $('#screen-teacher');
     scr.innerHTML =
@@ -3153,18 +3166,18 @@ window.QuizPuzzles = {"wordsearch": {"size": 12, "rows": ["CPTAPIRHGWPR", "RPEMU
       '<div class="id-preview" id="teacher-msg" style="min-height:0;padding:0;background:transparent"></div>' +
       '<button class="btn btn-primary btn-block" id="teacher-go" style="font-size:16px;padding:14px">교사용 열기</button>' +
       '</div>' +
-      '<p class="login-foot">🔒 교사 비밀번호는 <b>english</b> 또는 <b>2024</b>예요.<br>' +
+      '<p class="login-foot">🔒 교사용 비밀번호를 입력해 주세요.<br>' +
       '이 화면 주소 뒤에 <b>?mode=teacher</b>를 붙여 즐겨찾기해 두면 학생 화면을 거치지 않고 바로 열려요.</p>' +
       '<div style="max-width:320px;margin:14px auto 0"><button class="btn btn-ghost btn-block" id="teacher-back">← 학생 화면으로</button></div>' +
       '</div>';
     $('#teacher-back').addEventListener('click', backToStudent);
     var go = function () {
       var pw = $('#teacher-pw').value;
-      if (META.teacherPassword.indexOf(pw) === -1) {
+      if (!isTeacherPassword(pw)) {
         var m = $('#teacher-msg');
         m.className = 'id-preview bad';
         m.style.background = 'transparent';
-        m.textContent = '⚠️ 비밀번호가 맞지 않아요. (english · 2024)';
+        m.textContent = '⚠️ 비밀번호가 맞지 않아요. 다시 입력해 주세요.';
         return;
       }
       renderTeacherScreen();
@@ -3347,8 +3360,10 @@ window.QuizPuzzles = {"wordsearch": {"size": 12, "rows": ["CPTAPIRHGWPR", "RPEMU
     var root = $('#modal-root');
     root.innerHTML = '<div class="modal" id="modal"><div class="modal-box" id="modal-box">' +
       '<div class="modal-head"><h2>📱 QR · 링크 공유</h2><button class="sheet-close" id="modal-close">✕</button></div>' +
-      '<div class="seg" id="qr-seg"><button class="on" data-qr="student">👧 학생용</button>' +
-      '<button data-qr="teacher">👩‍🏫 교사용</button></div>' +
+      (teacherMode()
+        ? '<div class="seg" id="qr-seg"><button class="on" data-qr="student">👧 학생용</button>' +
+          '<button data-qr="teacher">👩‍🏫 교사용</button></div>'
+        : '') +
       '<div class="qr-box">' +
       '<div class="qr-frame" id="qr-frame"></div>' +
       '<div class="qr-url" id="qr-url"></div>' +
@@ -3446,7 +3461,8 @@ window.QuizPuzzles = {"wordsearch": {"size": 12, "rows": ["CPTAPIRHGWPR", "RPEMU
 
   /* --------------------------------------------------------------- 시작 */
   document.addEventListener('DOMContentLoaded', function () {
-    $('#btn-teacher').addEventListener('click', openTeacherScreen);
+    var teacherBtn = $('#btn-teacher');
+    if (teacherBtn) { teacherBtn.addEventListener('click', openTeacherScreen); }
     $('#btn-qr').addEventListener('click', openQRModal);
     boot();
   });
