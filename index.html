@@ -3408,7 +3408,7 @@ window.QuizPuzzles = {"wordsearch": {"size": 12, "rows": ["CPTAPIRHGWPR", "RPEMU
       var ver = ' (QR 버전 v' + out.version + ' · 오류정정 ' + out.ec + ')';
       tip.innerHTML = qrTab === 'teacher'
         ? '👩‍🏫 <b>교사용 QR</b> — 찍으면 학생 화면을 거치지 않고 <b>교사 비밀번호 화면</b>이 바로 열려요. 학생들에게 보여 주지 마세요.' + ver
-        : '👧 <b>학생용 QR</b> — 찍으면 학생 로그인 화면이 열려요. 교사용 주소(?mode=teacher)는 섞이지 않아요.' + ver;
+        : '👧 <b>학생용 QR</b> — 찍으면 학생 로그인 화면이 열려요.' + ver;
     }
 
     $$('#qr-seg button').forEach(function (b) {
