@@ -1038,8 +1038,10 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
     ],
     storageKey: 'dy2_l8_quiz_v1',
     quizId: 'm2-l8',
-    /* 공유(실시간 집계) 주소 — 비워 두면 이 기기 저장만 사용. 교사용 화면에서도 넣을 수 있다. */
-    syncUrl: '',
+    /* 공유(실시간 집계) 기본값 — Google Apps Script 웹앱(선생님 계정 안에서 돈다).
+       ?sync= 없이 예전 링크·QR로 들어와도 이 주소로 모인다. 교사용 ⚙️ 공유 주소 설정에서 덮어쓸 수 있다. */
+    syncUrl: 'https://script.google.com/macros/s/AKfycbyvQgsY60W378whtFfMmKns937U6gMGSmje9l42mLM1KpK6OrFC_P90KOH_kZqxY8CS/exec',
+    syncKey: 'hyeona-8f3k2',
     shareUrl: 'https://kyonakyona.github.io/english-quiz-18/m2-l8/'
   };
 
@@ -1856,7 +1858,8 @@ window.QuizPuzzles = {"wordsearch": {"size": 12, "rows": ["ACPIHSILOOFR", "HGOWP
   /* ======================================================================
      공유(동기화) — 학생이 각자 폰으로 풀어도 교사용 화면에 모이게 하는 선택 기능
      · 공유 주소가 없으면 아무 일도 하지 않는다 (기존과 똑같이 localStorage만)
-     · 주소는 META.syncUrl → ?sync=주소 → 이 기기 저장값 순서로 찾는다
+     · 주소는 ?sync=주소 → 이 기기 저장값 → META.syncUrl(기본값) 순서로 찾는다
+     · 기본값은 data.js 의 META.syncUrl / META.syncKey 에 심겨 있어, 예전 링크·QR로 들어와도 자동 연결된다.
      ====================================================================== */
   var QUIZ_ID = META.quizId || 'quiz';
   var syncURL = '';
@@ -1870,13 +1873,16 @@ window.QuizPuzzles = {"wordsearch": {"size": 12, "rows": ["ACPIHSILOOFR", "HGOWP
     return m ? decodeURIComponent(m[1].replace(/\+/g, ' ')) : '';
   }
   function loadSyncConfig() {
+    /* 기본값(META.syncUrl / META.syncKey)이 심겨 있으면 ?sync= 없이 예전 링크·QR로 들어와도 자동 연결된다.
+       교사용 ⚙️ 공유 주소 설정에서 저장한 값이 있으면 그 값이 우선한다. */
     var baked = String(META.syncUrl || '');
+    var bakedKey = String(META.syncKey || '');
     var fromUrl = queryParam('sync');
     try {
       if (fromUrl) { localStorage.setItem(STORE + '_sync_url', fromUrl); }
       syncURL = fromUrl || localStorage.getItem(STORE + '_sync_url') || baked;
-      syncKey = localStorage.getItem(STORE + '_sync_key') || '';
-    } catch (e) { syncURL = fromUrl || baked; syncKey = ''; }
+      syncKey = localStorage.getItem(STORE + '_sync_key') || bakedKey;
+    } catch (e) { syncURL = fromUrl || baked; syncKey = bakedKey; }
   }
   function saveSyncConfig(url, key) {
     syncURL = String(url || '').replace(/\s+/g, '');
@@ -3790,9 +3796,11 @@ window.QuizPuzzles = {"wordsearch": {"size": 12, "rows": ["ACPIHSILOOFR", "HGOWP
     if (/[?&]mode=teacher(&|$)/.test(base)) { return base; }
     return base + (base.indexOf('?') === -1 ? '?' : '&') + 'mode=teacher';
   }
-  /* 학생용 주소에는 공유 주소를 붙인다 (?sync=…) — 이 링크로 들어온 학생은 자동 연결 */
+  /* 학생용 주소에는 공유 주소를 붙인다 (?sync=…) — 이 링크로 들어온 학생은 자동 연결
+     단, 퀴즈 파일에 심어 둔 기본 주소와 같으면 붙이지 않는다 (QR·링크가 쓸데없이 길어지지 않게) */
   function studentShareUrl(base) {
     if (!base || !syncURL || /[?&]sync=/.test(base)) { return base; }
+    if (syncURL === String(META.syncUrl || '')) { return base; }
     return base + (base.indexOf('?') === -1 ? '?' : '&') + 'sync=' + encodeURIComponent(syncURL);
   }
 
