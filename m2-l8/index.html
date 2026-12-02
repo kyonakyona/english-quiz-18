@@ -1037,6 +1037,9 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
       'ed5bb7f472bf06f93904620c9e77b8d8426e11cfdb847d862657711c5c80a046'
     ],
     storageKey: 'dy2_l8_quiz_v1',
+    quizId: 'm2-l8',
+    /* 공유(실시간 집계) 주소 — 비워 두면 이 기기 저장만 사용. 교사용 화면에서도 넣을 수 있다. */
+    syncUrl: '',
     shareUrl: 'https://kyonakyona.github.io/english-quiz-18/m2-l8/'
   };
 
@@ -1850,6 +1853,185 @@ window.QuizPuzzles = {"wordsearch": {"size": 12, "rows": ["ACPIHSILOOFR", "HGOWP
   var STORE = META.storageKey;
   var SESS = META.storageKey + '_session';
 
+  /* ======================================================================
+     공유(동기화) — 학생이 각자 폰으로 풀어도 교사용 화면에 모이게 하는 선택 기능
+     · 공유 주소가 없으면 아무 일도 하지 않는다 (기존과 똑같이 localStorage만)
+     · 주소는 META.syncUrl → ?sync=주소 → 이 기기 저장값 순서로 찾는다
+     ====================================================================== */
+  var QUIZ_ID = META.quizId || 'quiz';
+  var syncURL = '';
+  var syncKey = '';
+  var syncState = '';            /* '' | 'sending' | 'ok' | 'fail' */
+  var lastPayload = null;
+  var remote = { at: 0, tried: 0, rows: null, error: '', busy: false };
+
+  function queryParam(name) {
+    var m = new RegExp('[?&]' + name + '=([^&#]*)').exec(String((window.location && window.location.href) || ''));
+    return m ? decodeURIComponent(m[1].replace(/\+/g, ' ')) : '';
+  }
+  function loadSyncConfig() {
+    var baked = String(META.syncUrl || '');
+    var fromUrl = queryParam('sync');
+    try {
+      if (fromUrl) { localStorage.setItem(STORE + '_sync_url', fromUrl); }
+      syncURL = fromUrl || localStorage.getItem(STORE + '_sync_url') || baked;
+      syncKey = localStorage.getItem(STORE + '_sync_key') || '';
+    } catch (e) { syncURL = fromUrl || baked; syncKey = ''; }
+  }
+  function saveSyncConfig(url, key) {
+    syncURL = String(url || '').replace(/\s+/g, '');
+    syncKey = String(key || '').replace(/\s+/g, '');
+    try {
+      if (syncURL) { localStorage.setItem(STORE + '_sync_url', syncURL); }
+      else { localStorage.removeItem(STORE + '_sync_url'); }
+      if (syncKey) { localStorage.setItem(STORE + '_sync_key', syncKey); }
+      else { localStorage.removeItem(STORE + '_sync_key'); }
+    } catch (e) { }
+  }
+
+  var jsonpSeq = 0;
+  function jsonpGet(url, finish) {
+    var name = '__quizSync' + (++jsonpSeq);
+    var s = document.createElement('script');
+    var done = false;
+    var timer = setTimeout(function () { cleanup(); if (!done) { done = true; finish('timeout'); } }, 9000);
+    function cleanup() {
+      clearTimeout(timer);
+      try { delete window[name]; } catch (e) { window[name] = undefined; }
+      if (s.parentNode) { s.parentNode.removeChild(s); }
+    }
+    window[name] = function (data) { cleanup(); if (!done) { done = true; finish(null, data); } };
+    s.onerror = function () { cleanup(); if (!done) { done = true; finish('network'); } };
+    s.src = url + '&callback=' + name;
+    document.body.appendChild(s);
+  }
+  function syncGet(params, cb) {
+    if (!syncURL) { cb('nourl'); return; }
+    var url = syncURL + (syncURL.indexOf('?') === -1 ? '?' : '&') +
+      'action=list&quiz=' + encodeURIComponent(QUIZ_ID) +
+      '&key=' + encodeURIComponent(syncKey) + (params || '');
+    var done = false;
+    function finish(err, data) { if (done) { return; } done = true; cb(err, data); }
+    if (typeof window.fetch !== 'function') { jsonpGet(url, finish); return; }
+    var ctl = null, timer = null;
+    try { ctl = window.AbortController ? new window.AbortController() : null; } catch (e) { ctl = null; }
+    timer = setTimeout(function () {
+      try { if (ctl) { ctl.abort(); } } catch (e) { }
+      if (!done) { done = true; jsonpGet(url, cb); }
+    }, 7000);
+    window.fetch(url, { method: 'GET', cache: 'no-store', signal: ctl ? ctl.signal : undefined })
+      .then(function (r) { return r.text(); })
+      .then(function (t) {
+        clearTimeout(timer);
+        try { finish(null, JSON.parse(t)); } catch (e) { finish('parse'); }
+      })
+      .catch(function () { clearTimeout(timer); if (!done) { done = true; jsonpGet(url, cb); } });
+  }
+  function paintSyncStatus() {
+    var el = $('#sync-status');
+    if (!el) { return; }
+    if (!syncURL) { el.hidden = true; el.innerHTML = ''; return; }
+    el.hidden = false;
+    el.innerHTML = esc(syncStateText()) +
+      (syncState === 'fail' ? ' <button class="btn btn-ghost btn-sm" id="sync-retry">다시 보내기</button>' : '');
+    var b = $('#sync-retry');
+    if (b) {
+      b.addEventListener('click', function () {
+        if (lastPayload) { syncPost(lastPayload); }
+      });
+    }
+  }
+  function syncStateText() {
+    if (!syncURL) { return ''; }
+    if (syncState === 'sending') { return '☁️ 선생님 대시보드로 보내는 중…'; }
+    if (syncState === 'ok') { return '☁️ 선생님 대시보드로 전송 완료'; }
+    if (syncState === 'fail') { return '☁️ 전송이 안 됐어요. 기록은 이 기기에 저장돼 있어요.'; }
+    return '☁️ 제출하면 선생님 대시보드로 함께 전송돼요.';
+  }
+  function syncPost(rec) {
+    if (!syncURL) { return; }
+    lastPayload = rec;
+    syncState = 'sending';
+    paintSyncStatus();
+    var body;
+    try { body = JSON.stringify(rec); } catch (e) { syncState = 'fail'; paintSyncStatus(); return; }
+    if (typeof window.fetch !== 'function') { syncState = 'fail'; paintSyncStatus(); return; }
+    try {
+      window.fetch(syncURL, {
+        method: 'POST', mode: 'cors', cache: 'no-store', redirect: 'follow',
+        headers: { 'Content-Type': 'text/plain;charset=UTF-8' },
+        body: body
+      }).then(function (r) { return r.text(); }).then(function (t) {
+        var ok = true;
+        try { ok = JSON.parse(t).ok !== false; } catch (e) { }
+        syncState = ok ? 'ok' : 'fail';
+        paintSyncStatus();
+      }).catch(function () {
+        syncState = 'fail';
+        paintSyncStatus();
+      });
+    } catch (e) { syncState = 'fail'; paintSyncStatus(); }
+  }
+  function loadRemote(cb) {
+    if (!syncURL) { if (cb) { cb(); } return; }
+    if (remote.busy) { if (cb) { cb(); } return; }
+    remote.busy = true;
+    syncGet('', function (err, data) {
+      remote.busy = false;
+      remote.tried = Date.now();
+      if (!err && data && data.ok !== false && data.rows) {
+        remote.rows = data.rows; remote.at = Date.now(); remote.error = '';
+      } else if (!err && data && data.ok === false) {
+        remote.error = (data.error === 'key') ? '공유 키가 맞지 않아요' : '불러오지 못했어요';
+      } else {
+        remote.error = '연결하지 못했어요 (주소·키를 확인해 주세요)';
+      }
+      if (cb) { cb(); }
+    });
+  }
+  /* 화면에 보여 줄 DB = 이 기기 기록 + 공유 받은 기록(같은 학번은 좋은 점수 우선) */
+  function viewDB() {
+    if (!remote.rows || !remote.rows.length) { return db; }
+    var copy = { v: db.v, users: {}, seeds: db.seeds || [] };
+    Object.keys(db.users || {}).forEach(function (k) { copy.users[k] = db.users[k]; });
+    remote.rows.forEach(function (r) {
+      var id = String(r && r.id != null ? r.id : '');
+      if (!/^[1-9][1-9][0-9]{2}$/.test(id)) { return; }
+      var row = {
+        id: id, submitted: true, remote: true,
+        score: Number(r.score) || 0, correct: Number(r.correct) || 0, total: Number(r.total) || QS.length,
+        wrong: (r.wrong || []).map(function (x) { return Number(x); }),
+        elapsedMs: Number(r.elapsedMs) || 0, submittedAt: Number(r.submittedAt) || 0,
+        attempts: Number(r.attempts) || 1
+      };
+      var cur = copy.users[id];
+      if (!cur || !cur.submitted || !cur.answers) { copy.users[id] = row; return; }
+      /* 이 기기에 이미 있으면 점수가 좋은 쪽을 남긴다 */
+      if (row.score > (cur.score || 0) || (row.score === (cur.score || 0) && row.elapsedMs < (cur.elapsedMs || Infinity))) {
+        copy.users[id] = row;
+      }
+    });
+    return copy;
+  }
+  function syncSummaryText() {
+    if (!syncURL) { return '연결 안 됨'; }
+    if (remote.busy) { return '불러오는 중…'; }
+    if (remote.rows) { return '공유 기록 ' + remote.rows.length + '명 · ' + clockText(remote.at); }
+    return remote.error || '연결됨';
+  }
+  function clockText(t) {
+    if (!t) { return '아직 안 불러옴'; }
+    var d = new Date(t);
+    return pad2(d.getHours()) + ':' + pad2(d.getMinutes()) + ' 기준';
+  }
+  function syncNoteHTML() {
+    if (!syncURL) {
+      return '학생이 각자 폰으로 풀어도 여기에 모이게 하려면 공유 주소를 넣어 주세요. (Google Apps Script 웹앱 · 무료)';
+    }
+    if (remote.error) { return '⚠️ ' + esc(remote.error); }
+    return '학생이 제출할 때마다 이 화면으로 함께 모여요. 학생용 QR에는 공유 주소가 자동으로 들어가요.';
+  }
+
   var db = null;
   var sessionId = null;
   var saveTimer = null;
@@ -1930,6 +2112,7 @@ window.QuizPuzzles = {"wordsearch": {"size": 12, "rows": ["ACPIHSILOOFR", "HGOWP
 
   /* --------------------------------------------------------------- 로그인 */
   function boot() {
+    loadSyncConfig();
     db = loadDB();
     if (!db.seeds) { db.seeds = D.SEEDS.slice(0); }
     try { sessionId = localStorage.getItem(SESS); } catch (e) { sessionId = null; }
@@ -1944,6 +2127,15 @@ window.QuizPuzzles = {"wordsearch": {"size": 12, "rows": ["ACPIHSILOOFR", "HGOWP
       showLogin('id');
     }
     window.addEventListener('pagehide', flushSave);
+    window.addEventListener('storage', function (e) {
+      /* 다른 탭(학생용/교사용)이 저장하면 교사용 화면을 새로 읽어 최신으로 맞춘다 */
+      if (!e || e.key !== STORE) { return; }
+      var keep = sessionId;
+      db = loadDB();
+      sessionId = (keep && db.users && db.users[keep]) ? keep : null;
+      var t = $('#screen-teacher');
+      if (t && !t.hidden) { renderTeacherPanels($('#teacher-body')); }
+    });
     document.addEventListener('visibilitychange', function () {
       if (document.visibilityState === 'hidden') { flushSave(); }
     });
@@ -2164,7 +2356,8 @@ window.QuizPuzzles = {"wordsearch": {"size": 12, "rows": ["ACPIHSILOOFR", "HGOWP
       '</div>' +
       '<div class="foot">' +
       '<h4>📌 저장 · 배포 안내</h4>' +
-      '<p>이 퀴즈는 <b>GitHub Pages</b>(kyonakyona.github.io/english-quiz-18)에 배포된 단일 HTML 파일이에요. 답안과 점수는 지금 쓰는 <b>이 기기의 브라우저(localStorage)</b>에만 저장돼요.</p>' +
+      '<p>이 퀴즈는 <b>GitHub Pages</b>(kyonakyona.github.io/english-quiz-18)에 배포된 단일 HTML 파일이에요. 답안과 점수는 지금 쓰는 <b>이 기기의 브라우저(localStorage)</b>에 저장돼요.</p>' +
+      (syncURL ? '<p>제출하면 <b>선생님 대시보드</b>로도 함께 전송돼요.</p>' : '') +
       '<p>같은 학번+비밀번호로 다시 들어오면 <b>답안이 그대로 복원</b>되고, 반별 등수는 이 기기에 쌓인 기록으로 계산돼요. 다른 기기에서 풀면 그 기기 기록으로 따로 쌓여요.</p>' +
       '<p>위쪽 <b>📱 QR</b> 버튼을 누르면 이 퀴즈의 <b>학생용 QR</b>과 링크가 바로 만들어져요.</p>' +
       '</div>';
@@ -3148,6 +3341,15 @@ window.QuizPuzzles = {"wordsearch": {"size": 12, "rows": ["ACPIHSILOOFR", "HGOWP
       u.elapsedMs = elapsed; u.submittedAt = Date.now();
     }
     saveNow();
+    if (syncURL) {
+      var sp = C.parseStudentId(u.id);
+      syncPost({
+        v: 1, quiz: QUIZ_ID, id: u.id, cls: sp.ok ? sp.classKey : '',
+        score: u.score || res.score, correct: u.correct || 0, total: QS.length,
+        wrong: u.wrong || [], elapsedMs: u.elapsedMs || elapsed, submittedAt: u.submittedAt || Date.now(),
+        attempts: u.attempts || 1
+      });
+    }
     showResult();
   }
 
@@ -3187,6 +3389,7 @@ window.QuizPuzzles = {"wordsearch": {"size": 12, "rows": ["ACPIHSILOOFR", "HGOWP
       '<div class="stat"><b>' + (mine ? mine.rank + '위' : '-') + '</b><span>우리 반 등수</span></div>' +
       '<div class="stat"><b>' + fmtTime(res.elapsedMs) + '</b><span>걸린 시간</span></div>' +
       '</div>' +
+      '<p class="rank-note" id="sync-status" style="text-align:center;margin-top:6px" hidden></p>' +
       (u.best && u.best.score > res.score ? '<p class="rank-note" style="text-align:center;margin-top:8px">이번 점수는 ' + res.score + '점이에요. 등수에는 가장 좋은 점수 <b>' + u.best.score + '점</b>이 반영돼요.</p>' : '') +
       '<div class="card rank-card">' +
       '<div class="rank-head"><h3>🏫 ' + esc(p.className) + ' 등수</h3>' +
@@ -3207,8 +3410,10 @@ window.QuizPuzzles = {"wordsearch": {"size": 12, "rows": ["ACPIHSILOOFR", "HGOWP
       '<button class="btn btn-ghost btn-block" id="btn-logout">🚪 로그아웃</button>' +
       '</div>' +
       '<div class="foot"><h4>📌 저장 · 배포 안내</h4>' +
-      '<p>이 퀴즈는 <b>GitHub Pages</b>(kyonakyona.github.io/english-quiz-18)에 배포되어 있어요. 점수와 등수는 <b>이 기기(브라우저 localStorage)</b>에 저장되고, 같은 학번+비밀번호로 다시 들어오면 그대로 이어져요.</p></div>';
+      '<p>이 퀴즈는 <b>GitHub Pages</b>(kyonakyona.github.io/english-quiz-18)에 배포되어 있어요. 점수와 등수는 <b>이 기기(브라우저 localStorage)</b>에 저장되고, 같은 학번+비밀번호로 다시 들어오면 그대로 이어져요.</p>' +
+      (syncURL ? '<p>제출하면 <b>선생님 대시보드</b>로도 함께 전송돼요.</p>' : '') + '</div>';
 
+    paintSyncStatus();
     $('#btn-review-quiz').addEventListener('click', function () { showQuiz(); });
     $('#btn-retry').addEventListener('click', function () {
       if (!window.confirm('지금까지 쓴 답안을 모두 지우고 처음부터 다시 풀까요?\n(등수에는 가장 좋은 점수가 남아요)')) { return; }
@@ -3376,7 +3581,8 @@ window.QuizPuzzles = {"wordsearch": {"size": 12, "rows": ["ACPIHSILOOFR", "HGOWP
 
   function renderTeacherPanels(host) {
     var box = host;
-    var summary = C.classSummary(db);
+    var vdb = viewDB();
+    var summary = C.classSummary(vdb);
     var all = [];
     summary.forEach(function (c) {
       c.entries.forEach(function (e) {
@@ -3405,8 +3611,21 @@ window.QuizPuzzles = {"wordsearch": {"size": 12, "rows": ["ACPIHSILOOFR", "HGOWP
         '<td class="wrongs">' + esc(wrongs || '없음') + '</td>' +
         '<td>' + (u && !r.e.seed ? '<button class="btn btn-ghost btn-sm" data-reset="' + esc(r.e.id) + '">비번 초기화</button>' : '') + '</td></tr>';
     }).join('');
+    Object.keys(vdb.users || {}).forEach(function (k) {
+      var u = vdb.users[k];
+      if (!u || u.submitted) { return; }
+      var p = C.parseStudentId(k);
+      var n = 0;
+      QS.forEach(function (q) {
+        var v = u.answers ? u.answers[q.id] : null;
+        if (v != null && String(v) !== '' && String(v).indexOf('·') === -1) { n++; }
+      });
+      rows += '<tr><td><b>' + esc(k) + '</b></td><td>' + esc(p.ok ? p.className : '') + '</td>' +
+        '<td style="color:#8b8d90">-</td><td>' + n + '/' + QS.length + '</td><td>-</td>' +
+        '<td class="wrongs" style="color:#8b8d90">🕒 아직 제출 전</td><td></td></tr>';
+    });
 
-    var stats = C.questionStats(db, QS).slice(0).sort(function (a, b) { return a.rate - b.rate; });
+    var stats = C.questionStats(vdb, QS).slice(0).sort(function (a, b) { return a.rate - b.rate; });
     var statsHTML = stats.map(function (s) {
       var q = byId[s.id];
       var low = s.rate < 50;
@@ -3417,6 +3636,13 @@ window.QuizPuzzles = {"wordsearch": {"size": 12, "rows": ["ACPIHSILOOFR", "HGOWP
     }).join('');
 
     box.innerHTML =
+      '<div class="card" style="margin-bottom:12px">' +
+      '<div class="rank-head"><h3>☁️ 실시간 공유</h3><span class="sub">' + esc(syncSummaryText()) + '</span></div>' +
+      '<p class="rank-note" style="margin:2px 0 8px">' + syncNoteHTML() + '</p>' +
+      '<div style="display:flex;gap:8px;flex-wrap:wrap">' +
+      '<button class="btn btn-ghost btn-sm" id="sync-now">🔄 지금 불러오기</button>' +
+      '<button class="btn btn-ghost btn-sm" id="sync-setup">⚙️ 공유 주소 설정</button>' +
+      '</div></div>' +
       '<div class="seg" id="t-seg"><button class="on" data-tpane="class">반별 요약</button>' +
       '<button data-tpane="students">학생별 기록</button><button data-tpane="stats">문항별 정답률</button></div>' +
       '<div id="tpane"></div>' +
@@ -3483,10 +3709,56 @@ window.QuizPuzzles = {"wordsearch": {"size": 12, "rows": ["ACPIHSILOOFR", "HGOWP
       renderTeacherPanels(host);
       toast('샘플 기록을 지웠어요');
     });
+    var sNow = $('#sync-now');
+    if (sNow) {
+      sNow.addEventListener('click', function () {
+        toast(syncURL ? '공유 기록을 불러오는 중…' : '먼저 공유 주소를 넣어 주세요');
+        loadRemote(function () { renderTeacherPanels(host); });
+      });
+    }
+    var sSet = $('#sync-setup');
+    if (sSet) { sSet.addEventListener('click', openSyncSetup); }
+    if (syncURL && !remote.busy && (Date.now() - (remote.at || remote.tried || 0) > 15000)) {
+      loadRemote(function () { renderTeacherPanels(host); });
+    }
+  }
+
+  function openSyncSetup() {
+    var root = $('#modal-root');
+    root.innerHTML = '<div class="modal" id="modal"><div class="modal-box"><div class="modal-head">' +
+      '<h2>☁️ 공유 주소 설정</h2><button class="sheet-close" id="modal-close">✕</button></div>' +
+      '<div class="field"><label for="sync-input">공유 주소 (웹앱 URL)</label>' +
+      '<input class="input" id="sync-input" type="url" placeholder="https://script.google.com/macros/s/.../exec" value="' + esc(syncURL) + '"></div>' +
+      '<div class="field" style="margin-top:8px"><label for="sync-key">공유 키</label>' +
+      '<input class="input" id="sync-key" type="text" placeholder="선생님만 아는 키" value="' + esc(syncKey) + '"></div>' +
+      '<p class="qr-tip">주소를 넣으면 이 기기에서 만드는 <b>학생용 QR·링크</b>에 공유 주소가 함께 들어가요. 그 링크로 들어온 학생은 제출할 때 자동으로 여기로 모여요. (공유 키는 학생에게 가지 않아요)</p>' +
+      '<div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">' +
+      '<button class="btn btn-primary btn-sm" id="sync-save">저장</button>' +
+      '<button class="btn btn-ghost btn-sm" id="sync-clear">연결 끄기</button></div></div></div>';
+    $('#modal').addEventListener('click', function (e) { if (e.target.id === 'modal') { closeModal(); } });
+    $('#modal-close').addEventListener('click', closeModal);
+    $('#sync-save').addEventListener('click', function () {
+      var url = $('#sync-input').value.trim();
+      var key = $('#sync-key').value.trim();
+      if (url && !/^https:\/\//.test(url)) { toast('https:// 로 시작하는 주소를 넣어 주세요'); return; }
+      saveSyncConfig(url, key);
+      remote = { at: 0, rows: null, error: '', busy: false, tried: 0 };
+      closeModal();
+      toast(syncURL ? '공유 주소를 저장했어요' : '공유 연결을 껐어요');
+      if (syncURL) { loadRemote(function () { renderTeacherPanels($('#teacher-body')); }); }
+      else { renderTeacherPanels($('#teacher-body')); }
+    });
+    $('#sync-clear').addEventListener('click', function () {
+      saveSyncConfig('', '');
+      remote = { at: 0, rows: null, error: '', busy: false, tried: 0 };
+      closeModal();
+      toast('공유 연결을 껐어요');
+      renderTeacherPanels($('#teacher-body'));
+    });
   }
 
   function exportCSV() {
-    var csv = C.buildCSV(db, QS);
+    var csv = C.buildCSV(viewDB(), QS);
     var blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
     var url = URL.createObjectURL(blob);
     var a = document.createElement('a');
@@ -3517,6 +3789,11 @@ window.QuizPuzzles = {"wordsearch": {"size": 12, "rows": ["ACPIHSILOOFR", "HGOWP
     if (!base) { return ''; }
     if (/[?&]mode=teacher(&|$)/.test(base)) { return base; }
     return base + (base.indexOf('?') === -1 ? '?' : '&') + 'mode=teacher';
+  }
+  /* 학생용 주소에는 공유 주소를 붙인다 (?sync=…) — 이 링크로 들어온 학생은 자동 연결 */
+  function studentShareUrl(base) {
+    if (!base || !syncURL || /[?&]sync=/.test(base)) { return base; }
+    return base + (base.indexOf('?') === -1 ? '?' : '&') + 'sync=' + encodeURIComponent(syncURL);
   }
 
   function openQRModal() {
@@ -3553,7 +3830,7 @@ window.QuizPuzzles = {"wordsearch": {"size": 12, "rows": ["ACPIHSILOOFR", "HGOWP
 
     function currentUrl() {
       if (!qrBase) { return ''; }
-      return qrTab === 'teacher' ? teacherShareUrl(qrBase) : qrBase;
+      return qrTab === 'teacher' ? teacherShareUrl(qrBase) : studentShareUrl(qrBase);
     }
 
     function paint() {
@@ -3573,7 +3850,7 @@ window.QuizPuzzles = {"wordsearch": {"size": 12, "rows": ["ACPIHSILOOFR", "HGOWP
       var out = null;
       try { out = C.QR.toSVG(url, { size: 300, ec: 'M' }); } catch (e) { out = null; }
       if (!out) {
-        frame.innerHTML = '<p style="font-size:12px;color:#9b2c3a;text-align:center;padding:20px">QR을 만들 수 없어요. 주소를 확인해 주세요.</p>';
+        frame.innerHTML = '<p style="font-size:12px;color:#9b2c3a;text-align:center;padding:20px">QR을 만들 수 없어요. 공유 주소가 너무 길면 QR이 안 만들어져요 — [🔗 링크 복사]로 공유해 주세요.</p>';
         return;
       }
       frame.innerHTML = out.svg;
