@@ -725,119 +725,119 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
   }
 
   /* ------------------------------------------------------------- 빈칸 채우기
-     예문 = New Words 영영 풀이.xlsx / Vocabulary Worksheet_Advanced (교사용)  */
+     8과 핵심 어휘 응용 문맥 빈칸 (연습문제 단순 복사가 아닌 새로운 실생활·학교·온라인 예문) */
   var blanks = [
     {
-      id: 25, num: 1, before: 'There was a', after: ' in my sock.',
+      id: 25, num: 1, before: 'Water leaked through a small', after: 'at the bottom of the cup.',
       answer: 'hole', accept: [],
-      prompt: '💬 내 양말에 구멍이 있었다.',
+      prompt: '💬 컵 바닥에 난 작은 구멍으로 물이 샜다.',
       caseNote: CASE.lower,
-      tag: 'New Words 예문',
-      explain: 'hole = 구멍. 공식 영영풀이는 "an empty space, especially where something is broken or torn"(특히 무언가가 깨지거나 찢어진 곳의 빈 공간)이에요.'
+      tag: '어휘 활용 · hole',
+      explain: 'hole = 구멍. 빈 공간이나 뚫린 자리를 뜻해요.'
     },
     {
-      id: 26, num: 2, before: 'After you finish your homework,', after: ' it on the school website.',
+      id: 26, num: 2, before: 'Be careful before you', after: 'pictures of other people online.',
       answer: 'post', accept: [],
-      prompt: '💬 숙제를 끝내고 난 후, 그것을 학교 웹사이트에 게시해라. (v. 게시하다)',
+      prompt: '💬 다른 사람의 사진을 온라인에 올리기 전에 신중해야 한다.',
       caseNote: CASE.lower,
-      tag: 'New Words 예문',
-      explain: 'post = 게시하다. 공식 영영풀이는 "to put information or pictures on a website"예요. 명사로 쓰이면 "게시물"이라는 뜻도 있어요. 예문 "I deleted my old posts on social media."'
+      tag: '어휘 활용 · post',
+      explain: 'post = (온라인에) 게시하다, 올리다. 명사로는 "게시물"이라는 뜻도 있어요.'
     },
     {
-      id: 27, num: 3, before: 'Josh will', after: ' his sister for stealing his pencil.',
+      id: 27, num: 3, before: 'My friend apologized for the mistake, and I decided to', after: 'him.',
       answer: 'forgive', accept: [],
-      prompt: '💬 Josh는 그의 여동생이 연필을 훔친 것을 용서할 것이다.',
+      prompt: '💬 친구가 실수에 대해 사과해서, 나는 그를 용서하기로 했다.',
       caseNote: CASE.lower,
-      tag: 'New Words 예문',
-      explain: 'forgive = 용서하다. 공식 영영풀이는 "to stop being angry with someone who has done something wrong"(잘못한 사람에게 화를 그치다)이에요. 과거형은 forgave예요.'
+      tag: '어휘 활용 · forgive',
+      explain: 'forgive = 용서하다. 잘못한 사람에게 화를 풀고 용서해 주는 것을 뜻해요.'
     },
     {
-      id: 28, num: 4, before: 'Can you', after: ' your favorite desserts for me?',
-      answer: 'list', accept: [],
-      prompt: '💬 네가 가장 좋아하는 디저트들을 나에게 열거해 줄 수 있니?',
-      caseNote: CASE.lower,
-      tag: 'New Words 예문',
-      explain: 'list = 열거하다. 공식 영영풀이는 "to mention things one after another"(사물을 차례로 말하다)예요. 명사로는 "목록"이라는 뜻이에요.'
-    },
-    {
-      id: 29, num: 5, before: "She couldn't say a word in", after: '.',
-      answer: 'surprise', accept: [],
-      prompt: '💬 그녀는 놀라서 말을 할 수 없었다. (in surprise = 놀라서)',
-      caseNote: CASE.lower,
-      tag: '숙어 · in surprise',
-      explain: 'in surprise = 놀라서. 공식 영영풀이는 "causing a feeling of surprise"예요. 같은 숙어가 Vocabulary Worksheet_Basic C번에도 "놀라서, 어이가 없어서"로 나와요.'
-    },
-    {
-      id: 30, num: 6, before: 'Playing team sports is a', after: ' activity.',
+      id: 28, num: 4, before: 'Instagram and YouTube are popular', after: 'media platforms among teenagers.',
       answer: 'social', accept: [],
-      prompt: '💬 팀 스포츠를 하는 것은 사회적인 활동이다.',
+      prompt: '💬 인스타그램과 유튜브는 10대들 사이에서 인기 있는 소셜 미디어 플랫폼이다.',
       caseNote: CASE.lower,
-      tag: 'New Words 예문',
-      explain: 'social = 사회의, 사회적인. 공식 영영풀이는 "relating to the people in a society and the way they live"예요. social media(소셜 미디어)도 같은 단어예요.'
+      tag: '어휘 활용 · social',
+      explain: 'social = 사회의, 사회적인. social media(소셜 미디어)는 온라인에서 사람들과 소통하는 서비스예요.'
     },
     {
-      id: 31, num: 7, before: 'Everyone is', after: ', and the whole house is quiet.',
-      answer: 'asleep', accept: [],
-      prompt: '💬 모두가 자고 있어서 집 전체가 조용하다.',
-      caseNote: CASE.lower,
-      tag: 'New Words 예문',
-      explain: 'asleep = 잠이 든, 자고 있는. 공식 영영풀이는 "sleeping"이에요. be asleep(자고 있다)과 fall asleep(잠들다)을 함께 기억해 두세요.'
-    },
-    {
-      id: 32, num: 8, before: 'We', after: ' with joy when our team won a gold medal.',
+      id: 29, num: 5, before: 'The coach', after: 'instructions to the players across the noisy field.',
       answer: 'shouted', accept: ['shout'],
-      prompt: '💬 우리 팀이 금메달을 땄을 때 우리는 기뻐서 소리쳤다. (shout의 과거형)',
+      prompt: '💬 코치는 시끄러운 경기장 건너편의 선수들에게 큰 소리로 외쳤다.',
       caseNote: CASE.lower,
-      tag: 'New Words 예문',
-      explain: 'shout = 소리 지르다. 공식 영영풀이는 "to say something very loudly"예요. when 이하가 과거이므로 과거형 shouted를 써요. 수준별 Workbook Easy 정답도 "shouted"예요.'
+      tag: '어휘 활용 · shouted',
+      explain: 'shout = 소리치다, 외치다. 문장의 시제가 과거이므로 shouted가 들어가요.'
     },
     {
-      id: 33, num: 9, before: 'Do you', after: ' with this plan?',
+      id: 30, num: 6, before: 'I completely', after: 'with your opinion that online safety is important.',
       answer: 'agree', accept: [],
-      prompt: '💬 너는 이 계획에 동의하니? (동의하다)',
+      prompt: '💬 온라인 안전이 중요하다는 너의 의견에 전적으로 뜻을 같이해.',
       caseNote: CASE.lower,
-      tag: 'Basic 워크시트 B',
-      explain: 'agree = 동의하다. Vocabulary Worksheet_Basic A번에 "agree - 동의하다"로 나오고, Advanced 워크시트 B번 빈칸 문제의 정답이에요.'
+      tag: '어휘 활용 · agree',
+      explain: 'agree = 동의하다. agree with ~ = ~에 동의하다.'
     },
     {
-      id: 34, num: 10, before: 'My bedroom is', after: '.',
-      answer: 'upstairs', accept: [],
-      prompt: '💬 내 침실은 위층에 있다. (위층에)',
+      id: 31, num: 7, before: 'Sharing your home address with strangers on the internet is very', after: '.',
+      answer: 'dangerous', accept: [],
+      prompt: '💬 인터넷에서 낯선 사람에게 집 주소를 알려주는 것은 매우 안전하지 못하다.',
       caseNote: CASE.lower,
-      tag: 'Advanced 워크시트 B',
-      explain: 'upstairs = 위층에, 위층으로. 공식 영영풀이는 "on or going toward a higher floor of a building"이에요. Advanced 워크시트 B번 1번 문제의 정답이에요.'
+      tag: '어휘 활용 · dangerous',
+      explain: 'dangerous = 위험한. safe(안전한)의 반대말이에요.'
     },
     {
-      id: 35, num: 11, before: 'I am a', after: ' of that famous author.',
-      answer: 'follower', accept: [],
-      prompt: '💬 나는 그 유명한 작가의 팬이다. (추종자, 팬)',
+      id: 32, num: 8, before: 'Please', after: 'three rules we must follow in the computer room.',
+      answer: 'list', accept: [],
+      prompt: '💬 컴퓨터실에서 우리가 지켜야 할 세 가지 규칙을 차례로 나열해 보세요.',
       caseNote: CASE.lower,
-      tag: 'Advanced 워크시트 B',
-      explain: 'follower = 추종자, 팬. 공식 영영풀이는 "someone who follows others on their social media"예요. 부정관사 a 뒤이므로 단수 follower를 써요.'
+      tag: '어휘 활용 · list',
+      explain: 'list = (하나씩 차례로) 열거하다, 나열하다. 명사로는 "목록"이라는 뜻이에요.'
     },
     {
-      id: 36, num: 12, before: 'I learned to think', after: ' before speaking.',
-      answer: 'twice', accept: [],
-      prompt: '💬 나는 말하기 전에 두 번 생각하는 것을 배웠다. (two times)',
+      id: 33, num: 9, before: 'Her advice about online privacy was really', after: 'to all of us.',
+      answer: 'helpful', accept: [],
+      prompt: '💬 온라인 개인정보 보호에 관한 그녀의 조언은 우리 모두에게 참 많은 보탬이 되었다.',
       caseNote: CASE.lower,
-      tag: 'Advanced 워크시트 C',
-      explain: 'think twice = 재고하다, 망설이다. once(한 번), twice(두 번), three times(세 번)처럼 횟수를 나타내요. Advanced 워크시트 C번 4번 문제의 정답이에요.'
+      tag: '어휘 활용 · helpful',
+      explain: 'helpful = 도움이 되는, 유용한. help(도움)에 -ful이 붙은 단어예요.'
     },
     {
-      id: 37, num: 13, before: 'From', after: ' on, I will read at least one book a month.',
-      answer: 'now', accept: [],
-      prompt: '💬 지금부터 나는 한 달에 적어도 한 권의 책을 읽을 것이다. (from now on)',
+      id: 34, num: 10, before: 'That creator became', after: 'around the world after sharing great videos.',
+      answer: 'famous', accept: [],
+      prompt: '💬 그 크리에이터는 멋진 영상을 공유한 뒤 전 세계적으로 널리 알려졌다.',
       caseNote: CASE.lower,
-      tag: 'Advanced 워크시트 C',
-      explain: 'from now on = 지금부터, 앞으로는. Advanced 워크시트 C번 1번 문제의 정답이에요. on까지 붙여서 하나의 숙어로 기억해 두세요.'
+      tag: '어휘 활용 · famous',
+      explain: 'famous = 유명한, 널리 알려진.'
     },
     {
-      id: 38, num: 14, before: 'We give', after: ' bread every morning.',
-      answer: 'away', accept: [],
-      prompt: '💬 우리는 매일 아침 빵을 거저 준다. (give away)',
+      id: 35, num: 11, before: 'Many teenagers', after: 'too much time looking at their smartphones.',
+      answer: 'spend', accept: [],
+      prompt: '💬 많은 10대들이 스마트폰을 들여다보는 데 너무 많은 시간을 보낸다.',
       caseNote: CASE.lower,
-      tag: 'Advanced 워크시트 C',
-      explain: 'give away = 거저 주다, 공짜로 주다. Advanced 워크시트 C번 3번 문제의 정답이에요. give(주다) + away(멀리) → "내놓아 주다"로 기억하면 쉬워요.'
+      tag: '어휘 활용 · spend',
+      explain: 'spend = (시간·돈을) 쓰다, 보내다. spend time ~ing 구문이에요.'
+    },
+    {
+      id: 36, num: 12, before: 'Never upload a photo of your friend', after: 'asking for their opinion.',
+      answer: 'without', accept: [],
+      prompt: '💬 친구의 생각을 묻지 않은 채 친구 사진을 함부로 올려서는 안 된다.',
+      caseNote: CASE.lower,
+      tag: '어휘 활용 · without',
+      explain: 'without = ~없이, ~하지 않고. with의 반대말이에요.'
+    },
+    {
+      id: 37, num: 13, before: 'If you share', after: 'information online, it can cause big problems.',
+      answer: 'wrong', accept: [],
+      prompt: '💬 인터넷에 사실이 아닌 잘못된 내용을 퍼뜨리면 큰 문제가 생길 수 있다.',
+      caseNote: CASE.lower,
+      tag: '어휘 활용 · wrong',
+      explain: 'wrong = 틀린, 잘못된. right나 correct의 반대말이에요.'
+    },
+    {
+      id: 38, num: 14, before: 'This English dictionary app is very', after: 'for learning new expressions.',
+      answer: 'useful', accept: [],
+      prompt: '💬 이 영어 사전 앱은 새로운 표현을 익히는 데 아주 쓸모가 많다.',
+      caseNote: CASE.lower,
+      tag: '어휘 활용 · useful',
+      explain: 'useful = 유용한, 쓸모 있는. use에 -ful이 붙은 단어예요.'
     }
   ].map(function (q, i) {
     q.type = 'blank'; q.id = 25 + i; q.no = i + 1;
@@ -845,40 +845,40 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
   });
 
   /* ------------------------------------------------------------ 미니 게임 */
-  /* ① 영영풀이 짝맞추기 — 공식 영영풀이와 단어를 짝지어요 */
+  /* ① 영영풀이 짝맞추기 — 영영풀이와 단어를 짝지어요 */
   var matchPairs = [
-    { id: 39, word: 'asleep', meaning: 'sleeping' },
-    { id: 40, word: 'boring', meaning: 'not interesting' },
-    { id: 41, word: 'smart', meaning: 'clever and quick in thinking' },
-    { id: 42, word: 'noisy', meaning: 'full of noise and sounds' }
+    { id: 39, word: 'difficult', meaning: 'not easy to do or understand' },
+    { id: 40, word: 'find', meaning: 'to discover or see something by searching' },
+    { id: 41, word: 'weather', meaning: 'the conditions in the air such as rain, sun, or wind' },
+    { id: 42, word: 'care', meaning: 'to feel that something is important and worry about it' }
   ];
   var matchExplain = {
-    39: 'asleep = 잠이 든, 자고 있는. 공식 영영풀이가 "sleeping" 한 단어예요. 예문 "Everyone is asleep, and the whole house is quiet."',
-    40: 'boring = 지루한. 공식 영영풀이는 "not interesting"(흥미롭지 않은)이에요. 사물이 지루하게 만들 때는 boring, 사람이 지루함을 느낄 때는 bored를 써요.',
-    41: 'smart = 똑똑한, 영리한. 공식 영영풀이는 "clever and quick in thinking"(생각이 영리하고 재빠른)이에요.',
-    42: 'noisy = 시끄러운. 공식 영영풀이는 "full of noise and sounds"(소리와 잡음이 가득한)이에요. 명사 noise에 -y를 붙여 만든 형용사예요.'
+    39: 'difficult = 어려운. "not easy to do or understand"(하고 이해하기 쉽지 않은)이라는 뜻이에요.',
+    40: 'find = 찾다, 발견하다. "to discover or see something by searching"(찾아서 발견하거나 알아내다)이라는 뜻이에요.',
+    41: 'weather = 날씨. "the conditions in the air such as rain, sun, or wind"(비, 해, 바람 같은 대기의 상태)를 뜻해요.',
+    42: 'care = 마음을 쓰다, 걱정하다. "무언가를 중요하게 느끼고 신경 쓰다"라는 뜻이에요.'
   };
 
   /* ② 철자 블록 */
   var spellWords = [
-    { id: 43, word: 'follower', meaning: '추종자, 팬', scrambled: 'RELFOLOW', explain: 'follower = 추종자, 팬. follow + -er(사람). 겹자음 l이 두 번 들어가는 것이 포인트예요.' },
-    { id: 44, word: 'personal', meaning: '개인적인', scrambled: 'NOLREPSA', explain: 'personal = 개인적인. person(사람) + -al(형용사). 예문 "The writer shared his personal story in the book."' },
-    { id: 45, word: 'asleep', meaning: '잠이 든, 자고 있는', scrambled: 'PEESAL', explain: 'asleep = 잠이 든. a + sleep이에요. be asleep(자고 있다) / fall asleep(잠들다)로 자주 쓰여요.' },
-    { id: 46, word: 'spicy', meaning: '매운', scrambled: 'YCPIS', explain: 'spicy = 매운. spice(향신료) + -y(형용사)예요. 예문 "I love eating spicy food like gimchi."' }
+    { id: 43, word: 'sunny', meaning: '햇살이 눈부시게 비치는, 맑은', scrambled: 'NYSUN', explain: 'sunny = 맑은, 화창한. sun(해) + -y(형용사)예요.' },
+    { id: 44, word: 'until', meaning: '어떤 시점까지 계속하여', scrambled: 'LTNIU', explain: 'until = ~할 때까지. 어떤 시점까지 계속되는 상황이나 동작을 나타내요.' },
+    { id: 45, word: 'break', meaning: '단단한 물건을 깨뜨리다, 부수다', scrambled: 'KABRE', explain: 'break = 깨뜨리다, 부수다. 과거형은 broke예요.' },
+    { id: 46, word: 'funny', meaning: '웃음을 자아내거나 재미있는', scrambled: 'NYNUF', explain: 'funny = 웃긴, 재미있는. 사람들을 즐겁고 웃게 만드는 뜻이에요.' }
   ];
 
   /* ③ OX — 어휘 뜻 확인 */
   var oxItems = [
     {
-      id: 47, statement: 'follower는 소셜 미디어에서 다른 사람을 따라가며 그 사람의 글을 보는 사람, 즉 팬을 뜻한다.',
-      answer: 'O', displayAnswer: 'O (맞는 설명 · 추종자, 팬)',
-      explain: '맞아요. 공식 영영풀이 그대로 "someone who follows others on their social media"입니다. 예문 "The actor gained a lot of new followers on his social media."',
+      id: 47, statement: "'send a text message'는 스마트폰 등으로 상대방에게 문자 메시지를 보내는 것을 뜻한다.",
+      answer: 'O', displayAnswer: 'O (맞아요 · 메시지를 보내다)',
+      explain: '맞아요. send는 보내다, text message는 문자 메시지이므로 문자 메시지를 보내는 것을 뜻해요.',
       tag: '어휘 · 뜻 확인'
     },
     {
-      id: 48, statement: "boring은 'very interesting(아주 흥미로운)'과 같은 뜻이다.",
-      answer: 'X', displayAnswer: 'X (틀린 설명 · 지루한)',
-      explain: '틀렸어요. boring의 공식 영영풀이는 "not interesting"(흥미롭지 않은), 즉 "지루한"이에요. "very interesting"은 흥미진진하다는 반대말이에요.',
+      id: 48, statement: "'hard'는 오직 '단단한'이라는 뜻으로만 쓰이며, '어려운(difficult)'이라는 뜻은 전혀 없다.",
+      answer: 'X', displayAnswer: 'X (틀려요 · hard는 어려운이라는 뜻도 있어요)',
+      explain: '틀렸어요. hard는 "단단한, 딱딱한"이라는 뜻 외에도 "어려운, 힘든(difficult)"이라는 뜻으로 아주 흔하게 쓰여요.',
       tag: '어휘 · 뜻 확인'
     }
   ];
@@ -887,28 +887,28 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
   var choices = [
     {
       id: 49,
-      question: 'n. a small house, usually in the country',
+      question: 'v. to let someone see something or make something clear',
       options: [
-        { key: 'A', label: 'cottage' },
-        { key: 'B', label: 'permission' },
-        { key: 'C', label: 'forever' },
-        { key: 'D', label: 'spicy' }
+        { key: 'A', label: 'show' },
+        { key: 'B', label: 'hide' },
+        { key: 'C', label: 'knock' },
+        { key: 'D', label: 'shout' }
       ],
-      answer: 'A', displayAnswer: 'cottage (오두막)',
-      explain: 'cottage = 오두막, 시골의 작은 집. "보통 시골에 있는 작은 집"이에요. permission은 허락, forever는 영원히, spicy는 매운이라는 뜻이에요.',
+      answer: 'A', displayAnswer: 'show (보여주다)',
+      explain: 'show = 보여주다, 나타내다. "누군가에게 무언가를 보게 하거나 분명히 알게 하다"라는 뜻이에요.',
       tag: '영영풀이'
     },
     {
       id: 50,
-      question: 'v. to stop being angry with someone who has done something wrong',
+      question: 'n. an unexpected or astonishing event, fact, or thing',
       options: [
-        { key: 'A', label: 'knock' },
-        { key: 'B', label: 'forgive' },
-        { key: 'C', label: 'review' },
-        { key: 'D', label: 'shout' }
+        { key: 'A', label: 'surprise' },
+        { key: 'B', label: 'permission' },
+        { key: 'C', label: 'cottage' },
+        { key: 'D', label: 'review' }
       ],
-      answer: 'B', displayAnswer: 'forgive (용서하다)',
-      explain: 'forgive = 용서하다. "잘못한 사람에게 화를 그치다"라는 뜻이에요. knock은 두드리다, review는 논평, shout는 소리 지르다예요.',
+      answer: 'A', displayAnswer: 'surprise (놀람, 뜻밖의 일)',
+      explain: 'surprise = 놀람, 뜻밖의 일. "예상하지 못했거나 아주 놀라운 사건이나 일"을 뜻해요.',
       tag: '영영풀이'
     }
   ];
@@ -1012,7 +1012,7 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
       'f3abe3439ec0100986736d4afc78a4d203828afedb3f2dc232fb52a142fdd72e',
       'ed5bb7f472bf06f93904620c9e77b8d8426e11cfdb847d862657711c5c80a046'
     ],
-    storageKey: 'dy8quiz_v2',
+    storageKey: 'dy8quiz_v3',
     quizId: 'm1-l8',
     /* 공유(실시간 집계) 기본값 — Google Apps Script 웹앱(선생님 계정 안에서 돈다).
        ?sync= 없이 예전 링크·QR로 들어와도 이 주소로 모인다. 교사용 ⚙️ 공유 주소 설정에서 덮어쓸 수 있다. */
