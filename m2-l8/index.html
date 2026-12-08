@@ -560,6 +560,14 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
 .round-scores .rs-arrow { font-size: 20px; color: #8b8d90; font-weight: 800; }
 
 </style>
+<style>
+/* 서버 채점 화면 보강 — 내 등수만 크게 보여 준다 */
+.rank-big { text-align: center; font-size: 14px; font-weight: 800; color: #4a4234; margin: 8px 0 2px; }
+.rank-big b { font-size: 32px; color: #a8751c; margin-right: 4px; }
+.rank-big span { font-size: 12.5px; color: #8b8d90; font-weight: 700; }
+.t-table.t-wide { min-width: 660px; }
+.t-table.t-wide td, .t-table.t-wide th { white-space: nowrap; }
+</style>
 </head>
 <body>
 <header class="topbar">
@@ -592,492 +600,1020 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
 </noscript>
 
 <script>
-/* ==========================================================================
-   QuizData — 동아출판 중2 영어(윤정미) 8. Time Travel
-   「A Butterfly That Changed the Future」 어휘 50문항 (50문항 = 50개 서로 다른 어휘)
-   출처: 두클래스 교사용 자료 (2022 개정)
-     · New Words 영영 풀이.xlsx (31단어 · 공식 영영풀이 · 예문)
-     · Vocabulary Worksheet_Basic / Advanced (교사용) — 추가 어휘·숙어
-     · Crossword Puzzle · 수준별 Workbook Vocabulary_정답 · 읽기 단어장(Words Help!)
-   ※ 문제는 자료의 어휘와 영영풀이를 바탕으로 새 문맥·응용 문항으로 다시 씀
-   ※ 지문·힌트에 영어 정답 단어를 직접 노출하지 않는다.
-      빈칸 지문의 우리말은 {{ }} 로 감싼 부분을 빨간 밑줄로 표시한다.
-   ========================================================================== */
 (function (global) {
   'use strict';
-
-  var CASE = {
-    lower: '✏️ 소문자로 입력하세요 (대소문자 구분은 하지 않아요)',
-    first: '✏️ 문장 첫 글자예요 · 대소문자 구분 없이 채점해요',
-    grid: '⌨️ 격자에 대문자·소문자 아무렇게나 채워도 정답이에요',
-    find: '👆 찾은 단어는 자동으로 저장돼요 · 대소문자 구분 없음',
-    pick: '👆 눌러서 고르는 문제예요 · 대소문자 입력은 없어요',
-    blocks: '🔤 블록을 눌러 철자를 맞추세요 · 대소문자 구분 없음',
-    guess: '⌨️ 글자를 눌러 단어를 완성하세요 · 대소문자 구분 없음'
-  };
-
-  /* ------------------------------------------------------------- 크로스워드
-     힌트 = 공식 영영풀이를 응용해 새로 쓴 정의 (교과서 예문 그대로 아님)   */
-  var crossword = [
-    {
-      id: 1, type: 'crossword', num: 1, dir: 'D', row: 0, col: 9, len: 6,
-      answer: 'JUNGLE',
-      clue: 'n. a thick tropical forest where trees and plants grow so closely that walking through is hard',
-      clueKo: '정글, 밀림 (지대)',
-      explain: 'jungle = 정글, 밀림 지대. 공식 영영풀이는 "an area of tropical forest where trees and plants grow very thickly"(나무와 식물이 아주 빽빽하게 자라는 열대 숲 지역)예요. 예문 "Our guide warned us never to walk alone in the jungle."'
-    },
-    {
-      id: 2, type: 'crossword', num: 2, dir: 'A', row: 1, col: 3, len: 8,
-      answer: 'DINOSAUR',
-      clue: 'n. a huge animal that lived on Earth millions of years ago and is not alive today',
-      clueKo: '공룡',
-      explain: 'dinosaur = 공룡. "수백만 년 전에 지구에 살았지만 지금은 살아 있지 않은 아주 큰 동물"이에요. 예문 "The museum put a whole skeleton of a dinosaur in the hall."'
-    },
-    {
-      id: 3, type: 'crossword', num: 3, dir: 'D', row: 1, col: 4, len: 11,
-      answer: 'INSTRUCTION',
-      clue: 'n. something a teacher or a coach tells you that you must do',
-      clueKo: '지시 (설명)',
-      explain: 'instruction = 지시, 설명. "선생님이나 코치가 네게 꼭 하라고 말하는 것"이에요. 복수형 instructions로도 자주 써요. 예문 "Read the instructions on the box before you build the model."'
-    },
-    {
-      id: 4, type: 'crossword', num: 4, dir: 'A', row: 5, col: 3, len: 9,
-      answer: 'PRESIDENT',
-      clue: 'n. the official leader of a country that does not have a king or queen',
-      clueKo: '대통령',
-      explain: 'president = 대통령. "왕이나 여왕이 없는 나라의 공식 지도자"예요. 회사의 사장(회장)을 뜻하기도 해요. 예문 "The students wrote a letter to the president about the new library."'
-    },
-    {
-      id: 5, type: 'crossword', num: 5, dir: 'D', row: 5, col: 6, len: 7,
-      answer: 'SILENCE',
-      clue: 'n. the state you are in when nobody speaks and no sound can be heard',
-      clueKo: '침묵, 정적',
-      explain: 'silence = 침묵, 정적. "아무도 말하지 않고 아무 소리도 들리지 않는 상태"예요. 예문 "There was a long silence before anyone answered my question."'
-    },
-    {
-      id: 6, type: 'crossword', num: 6, dir: 'D', row: 5, col: 11, len: 6,
-      answer: 'TOWARD',
-      clue: 'prep. in the direction of a person or a thing',
-      clueKo: '…을 향하여',
-      explain: 'toward = …을 향하여. "누군가·무엇이 있는 방향으로"라는 뜻의 전치사예요. 영국식으로는 towards라고도 써요. 예문 "The puppy ran toward the door as soon as it heard the bell."'
-    },
-    {
-      id: 7, type: 'crossword', num: 7, dir: 'A', row: 9, col: 0, len: 7,
-      answer: 'MILLION',
-      clue: 'n. the number 1,000,000',
-      clueKo: '100만',
-      explain: 'million = 100만(1,000,000). 예문 "A smartwatch can count more than a million steps in a year." 숫자 뒤에서는 복수형 -s를 붙이지 않아요(two million people).'
-    },
-    {
-      id: 8, type: 'crossword', num: 8, dir: 'A', row: 11, col: 1, len: 7,
-      answer: 'FOUNDER',
-      clue: 'n. the person who first started an organization such as a school or a company',
-      clueKo: '설립자, 창립자',
-      explain: 'founder = 설립자, 창립자. "학교나 회사 같은 조직을 처음 세운 사람"이에요. found(세우다) + -er(사람). 예문 "The bakery is still run by the family of its founder."'
-    }
-  ];
-
-  crossword.forEach(function (q) { q.caseNote = CASE.grid; });
-
-  /* -------------------------------------------------------------- 워드서치 */
-  var wordsearch = [
-    {
-      id: 9, type: 'wordsearch', no: 1, word: 'CONFUSED', answer: 'CONFUSED',
-      clue: '혼란스러워하는', clueEn: 'a. unable to think clearly or to understand what is happening',
-      explain: 'confused = 혼란스러워하는. "생각이 정리되지 않고 무슨 일인지 이해하지 못하는" 상태예요. 예문 "I felt confused because the two signs pointed in different directions."'
-    },
-    {
-      id: 10, type: 'wordsearch', no: 2, word: 'FOOLISH', answer: 'FOOLISH',
-      clue: '어리석은', clueEn: 'a. silly and not showing good judgment',
-      explain: 'foolish = 어리석은. "바보 같고 좋은 판단을 보이지 않는"이에요. 명사 fool(바보) + -ish. 예문 "It was foolish of me to leave my phone on the bus."'
-    },
-    {
-      id: 11, type: 'wordsearch', no: 3, word: 'ROAR', answer: 'ROAR',
-      clue: '포효 (으르렁거리는 소리)', clueEn: 'n. a very loud, deep sound such as the one a lion makes',
-      explain: 'roar = 포효, 으르렁거리는 큰 소리. 동사로는 "으르렁거리다, 우렁차게 울리다"라는 뜻도 있어요. 예문 "We heard the roar of the crowd from outside the stadium."'
-    },
-    {
-      id: 12, type: 'wordsearch', no: 4, word: 'FOG', answer: 'FOG',
-      clue: '안개', clueEn: 'n. thick cloud close to the ground that makes it hard to see',
-      explain: 'fog = 안개. "땅 가까이에 끼어 앞이 잘 보이지 않게 하는 짙은 구름"이에요. 예문 "The morning fog was so thick that the bus moved very slowly."'
-    },
-    {
-      id: 13, type: 'wordsearch', no: 5, word: 'MUD', answer: 'MUD',
-      clue: '진흙', clueEn: 'n. wet, soft earth that sticks to your shoes',
-      explain: 'mud = 진흙. "부드럽고 끈적끈적하게 신발에 묻는 젖은 흙"이에요. 형용사는 muddy. 예문 "My boots were full of mud after the walk by the river."'
-    },
-    {
-      id: 14, type: 'wordsearch', no: 6, word: 'PATH', answer: 'PATH',
-      clue: '길 (좁은 길)', clueEn: 'n. a narrow way for people or animals to walk along',
-      explain: 'path = (좁은) 길. "사람이나 동물이 걸어 다니는 좁은 길"이에요. 예문 "A stone path runs from the gate to the front door."'
-    },
-    {
-      id: 15, type: 'wordsearch', no: 7, word: 'SCARED', answer: 'SCARED',
-      clue: '무서워하는, 겁먹은', clueEn: 'a. feeling afraid or worried about something',
-      explain: 'scared = 무서워하는, 겁먹은. "겁이 나고 걱정되는" 감정이에요. terrified는 scared보다 훨씬 강한 표현이에요. 예문 "The cat looked scared when the thunder started."'
-    },
-    {
-      id: 16, type: 'wordsearch', no: 8, word: 'SUDDENLY', answer: 'SUDDENLY',
-      clue: '갑자기', clueEn: 'ad. very quickly and without any warning',
-      explain: 'suddenly = 갑자기. "아주 빠르고 예고 없이"라는 뜻의 부사예요. 형용사 sudden(갑작스러운)에서 왔어요. 예문 "The music suddenly stopped in the middle of the song."'
-    }
-  ];
-
-  wordsearch.forEach(function (q) { q.caseNote = CASE.find; });
-
-  /* -------------------------------------------------------------- 사다리타기
-     왼쪽 = 8과 핵심 표현(숙어),  오른쪽 = 우리말 뜻                        */
-  var ladderPairs = [
-    { left: 'at any time', right: '언제라도, 아무 때나' },
-    { left: 'by accident', right: '우연히, 실수로' },
-    { left: 'be covered in', right: '~로 (뒤)덮여 있다' },
-    { left: 'put ~ in danger', right: '~을 위험에 빠뜨리다' },
-    { left: 'turn around', right: '뒤돌다, 몸을 돌리다' },
-    { left: 'get out of', right: '~에서 나오다' },
-    { left: 'come true', right: '이루어지다, 실현되다' },
-    { left: 'not ~ at all', right: '전혀 ~이 아니다' }
-  ];
-  /* 오른쪽 칸에 놓이는 순서 (왼쪽 정답이 그대로 마주 보지 않도록 섞음) */
-  var ladderOrder = [5, 2, 7, 0, 4, 6, 1, 3];
-  var ladder = ladderPairs.map(function (p, i) {
-    var options = ladderOrder.map(function (idx) {
-      return { key: 'L' + idx, label: ladderPairs[idx].right };
-    });
-    return {
-      id: 17 + i, type: 'ladder', no: i + 1, left: p.left,
-      answer: 'L' + i, options: options, displayAnswer: p.right,
-      caseNote: CASE.pick,
-      explain: explainLadder(i)
-    };
-  });
-
-  function explainLadder(i) {
-    var ex = [
-      'at any time = 언제라도, 아무 때나. "시간이 정해져 있지 않은 때"라는 뜻이에요. 예문 "You can borrow this book at any time; there is no due date."',
-      'by accident = 우연히, 실수로. "계획하지 않은 방식으로"라는 뜻이에요. 예문 "I found your key ring by accident while I was cleaning the car." 반대 표현은 on purpose(일부러)예요.',
-      'be covered in = ~로 덮여 있다. "위에 무언가의 층이 있는" 상태예요. 예문 "The car was covered in snow when we came out in the morning."',
-      'put ~ in danger = ~을 위험에 빠뜨리다. "나쁜 일이 일어날 수 있는 상황에 놓이게 하다"라는 뜻이에요. 예문 "Playing games while crossing the street can put you in danger."',
-      'turn around = 뒤돌다, 몸을 돌리다. around(빙 둘러)가 들어간 표현이에요. 예문 "Please turn around and look at the board."',
-      'get out of = ~에서 나오다. get out(나가다) + of(~에서). 예문 "The pilot got out of the cockpit and waved to the crowd."',
-      'come true = 이루어지다, 실현되다. 꿈이나 소망이 실제로 그렇게 되는 것을 말해요. 예문 "Her wish to study abroad came true last year."',
-      'not ~ at all = 전혀 ~이 아니다. at all을 붙여 "조금도"라는 뜻을 강조해요. 예문 "The exam was not difficult at all."'
-    ];
-    return ex[i];
-  }
-
-  /* ------------------------------------------------------------- 문맥 빈칸
-     보기 단어를 골라 문맥에 맞는 형태로 바꿔 쓰는 응용 문제               */
-  var blanks = [
-    {
-      id: 25, num: 1, before: 'After the heavy rain stopped, the sun began to', after: ' from behind the clouds.',
-      answer: 'appear', accept: [],
-      prompt: '💬 폭우가 그친 뒤, 구름 뒤에서 해가 {{나타나기}} 시작했다.',
-      hint: '💡 to 뒤에는 동사원형이 와요',
-      tag: '문맥 추론',
-      explain: 'appear = 나타나다. "보이기 시작하다"라는 뜻이에요. begin to 뒤에는 동사원형이 오므로 appear를 그대로 씁니다. 예문 "A rainbow appeared over the mountain."'
-    },
-    {
-      id: 26, num: 2, before: "Last winter's heavy snow", after: ' big problems for the delivery trucks.',
-      answer: 'caused', accept: [],
-      prompt: '💬 지난겨울 폭설이 배달 트럭들에게 큰 {{문제를 일으켰다}}.',
-      hint: '💡 지난 일이니까 과거형으로 써요',
-      tag: '문맥 추론 · 형태 변화',
-      explain: 'cause = 일으키다, ~의 원인이 되다. last winter(지난겨울)로 보아 과거이므로 caused를 써요. 예문 "The wrong address caused a long delay in delivery."'
-    },
-    {
-      id: 27, num: 3, before: 'It is hard to', after: ' when you run in very cold air.',
-      answer: 'breathe', accept: [],
-      prompt: '💬 아주 찬 공기 속에서 달리면 {{숨을 쉬기}}가 힘들다.',
-      hint: '💡 to 뒤에는 동사원형이 와요',
-      tag: '문맥 추론',
-      explain: 'breathe = 숨을 쉬다. to 뒤에는 동사원형이 오므로 그대로 씁니다. 명사 breath(숨)와 철자를 구별하세요. 예문 "Take a moment to breathe slowly before you speak."'
-    },
-    {
-      id: 28, num: 4, before: 'When the lights went out, some of the younger students', after: ' and ran out of the room.',
-      answer: 'panicked', accept: [],
-      prompt: '💬 불이 꺼졌을 때, 어린 학생 몇 명이 {{겁에 질려 어쩔 줄 몰라 하며}} 교실 밖으로 뛰어나갔다.',
-      hint: '💡 과거 이야기예요 · 마지막 자음을 한 번 더 쓰고 -ed를 붙여요',
-      tag: '문맥 추론 · 형태 변화',
-      explain: 'panic = 겁에 질려 어쩔 줄 모르다. 과거형은 마지막 자음 k를 한 번 더 쓰고 -ed를 붙여 panicked가 돼요. 예문 "She nearly panicked when the elevator stopped between floors."'
-    },
-    {
-      id: 29, num: 5, before: 'The little boy could not stop', after: ' at the robot in the museum.',
-      answer: 'staring', accept: [],
-      prompt: '💬 그 어린 소년은 박물관의 로봇을 {{빤히 쳐다보는 것}}을 멈출 수 없었다.',
-      hint: '💡 stop ~ing 구문이에요 · -ing 형태로 써요',
-      tag: '문맥 추론 · 형태 변화',
-      explain: 'stare = 빤히 쳐다보다, 응시하다. stop -ing는 "~하던 것을 멈추다"라는 뜻이에요. e로 끝나므로 e를 빼고 -ing를 붙여 staring. 예문 "He stared at the scoreboard until the game ended."'
-    },
-    {
-      id: 30, num: 6, before: 'She', after: ' something into my ear so that the teacher could not hear.',
-      answer: 'whispered', accept: [],
-      prompt: '💬 그녀는 선생님이 듣지 못하도록 내 귀에 무언가를 {{속삭였다}}.',
-      hint: '💡 과거 이야기이므로 -ed를 붙여요',
-      tag: '문맥 추론 · 형태 변화',
-      explain: 'whisper = 속삭이다. "가까이 있는 사람만 들을 수 있게 아주 조용히 말하다"예요. 과거 이야기이므로 whispered. 예문 "The two friends whispered during the whole movie."'
-    },
-    {
-      id: 31, num: 7, before: 'Can you', after: ' the broken wheel on my bike before tomorrow?',
-      answer: 'fix', accept: [],
-      prompt: '💬 내일 전까지 내 자전거의 고장 난 바퀴를 {{고쳐 줄}} 수 있니?',
-      hint: '💡 Can you 뒤에는 동사원형이 와요',
-      tag: '문맥 추론',
-      explain: 'fix = 바로잡다, 수리하다. Can you 뒤에는 동사원형이 와요. 예문 "The mechanic fixed the old bicycle in an hour."'
-    },
-    {
-      id: 32, num: 8, before: 'Nobody could imagine a machine that would', after: " people's lives so completely.",
-      answer: 'change', accept: [],
-      prompt: '💬 사람들의 삶을 그렇게 완전히 {{바꿔 놓을}} 기계를 아무도 상상하지 못했다.',
-      hint: '💡 would 뒤에는 동사원형이 와요',
-      tag: '문맥 추론',
-      explain: 'change = 바꾸다, 변화시키다. would 뒤에는 동사원형이 오므로 change. 명사로는 "변화"라는 뜻이에요. 예문 "A single decision can change your whole year."'
-    }
-  ].map(function (q, i) {
-    q.type = 'blank'; q.id = 25 + i; q.no = i + 1; q.caseNote = CASE.lower;
-    return q;
-  });
-
-  /* 보기 상자 — 정답 8개를 기본형으로 보여 주고, 필요하면 형태를 바꿔 쓴다 */
-  var blankBank = ['stare', 'breathe', 'change', 'panic', 'appear', 'fix', 'whisper', 'cause'];
-
-  /* ------------------------------------------------------- 미니게임 ① 짝맞추기
-     카드 = 단어 ↔ 응용 영영풀이 (공식 풀이를 줄이거나 바꿔 씀)            */
-  var matchPairs = [
-    { id: 33, word: 'unthinkable', meaning: 'so strange or bad that you cannot even imagine it' },
-    { id: 34, word: 'terrified', meaning: 'extremely afraid' },
-    { id: 35, word: 'shocked', meaning: 'suddenly very surprised, usually in an unpleasant way' },
-    { id: 36, word: 'present', meaning: 'the time we are living in now, not the past or the future' }
-  ];
-  var matchExplain = {
-    33: 'unthinkable = 상상도 할 수 없는. "상상하거나 받아들이는 것이 불가능한"이에요. 예문 "Flying to the moon once seemed unthinkable to most people."',
-    34: 'terrified = 몹시 무서워하는. scared보다 훨씬 강한 표현이에요. 예문 "She was terrified of speaking in front of the whole school."',
-    35: 'shocked = 충격을 받은. "아주 놀라고 마음이 불편한"이에요. scary(무서운)와 헷갈리지 마세요. 예문 "We were shocked to hear that the trip was canceled."',
-    36: 'present = 현재, 지금. "지금 벌어지고 있는 시간"이에요. 선물이라는 뜻도 있지만 여기서는 명사 현재예요. 예문 "Try to enjoy the present instead of worrying about next year."'
-  };
-
-  /* ------------------------------------------------------- 미니게임 ① 철자 블록 */
-  var spellWords = [
-    { id: 37, word: 'angrily', meaning: '성나서, 화가 나서', scrambled: 'YGRILNA', explain: 'angrily = 성나서, 화가 나서. 형용사 angry(화난)에 -ly를 붙인 부사예요. 예문 "He answered angrily and left the room."' },
-    { id: 38, word: 'item', meaning: '품목, 물품', scrambled: 'MTEI', explain: 'item = 품목, 물품. 목록에 하나하나 적히는 물건을 말해요. 예문 "Every item in the lost-and-found box has a number."' },
-    { id: 39, word: 'funny', meaning: '웃긴, 우스운', scrambled: 'YNFUN', explain: 'funny = 웃긴, 우스운. "사람을 웃게 만드는"이에요. 예문 "His story was so funny that we could not stop laughing."' },
-    { id: 40, word: 'fool', meaning: '바보', scrambled: 'LOOF', explain: 'fool = 바보. "어리석게 행동하고 속기 쉬운 사람"이에요. 형용사는 foolish. 예문 "Don\'t be a fool and believe every message you get."' }
-  ];
-
-  /* ------------------------------------------------------- 미니게임 ② 글자 추리 */
-  var guessWords = [
-    { id: 41, word: 'BUTTERFLY', clue: 'an insect with large, often colorful wings that flies from flower to flower', clueKo: '나비' },
-    { id: 42, word: 'FUTURE', clue: 'the time that will come after now', clueKo: '미래' },
-    { id: 43, word: 'STRANGE', clue: 'unusual or not familiar', clueKo: '이상한, 낯선' },
-    { id: 44, word: 'COMPANY', clue: 'a business that makes or sells things, or the people who are with you', clueKo: '회사; 함께 있는 사람들' }
-  ];
-  var guessExplain = {
-    41: 'butterfly = 나비. 날개가 크고 화려한 곤충이에요. 제목 「A Butterfly That Changed the Future」에도 나와요. 예문 "A yellow butterfly landed on my hand."',
-    42: 'future = 미래. "지금 이후에 오는 시간"이에요. 반대말은 past(과거). 예문 "Nobody knows what the future will look like."',
-    43: 'strange = 이상한, 낯선. "익숙하지 않아서 낯설거나 이상한"이에요. 예문 "A strange sound came from the empty classroom."',
-    44: 'company = 회사, 또는 함께 있는 사람들. 예문 "She works for a small company that makes games."'
-  };
-
-  /* ------------------------------------------------------- 미니게임 ② OX */
-  var oxItems = [
-    {
-      id: 45, statement: '"except"는 "~을 포함해서"라는 뜻이므로, "Everyone except Mina came."는 미나도 왔다는 말이 된다.',
-      answer: 'X', displayAnswer: 'X (틀린 설명 · ~을 제외하고는)',
-      explain: '틀렸어요. except는 "…을 제외하고는"이라는 뜻이에요. 그래서 "Everyone except Mina came."는 "미나를 제외한 모두가 왔다", 즉 미나는 오지 않았다는 말이 됩니다. 예문 "The shop is open every day except Sunday."',
-      tag: '숙어 · 뜻 확인'
-    },
-    {
-      id: 46, statement: '"stare at"은 "~을 빤히 쳐다보다"라는 뜻이라서, "It is rude to stare at strangers."는 낯선 사람을 빤히 쳐다보는 것은 무례하다는 말이 된다.',
-      answer: 'O', displayAnswer: 'O (맞는 설명 · ~을 빤히 쳐다보다)',
-      explain: '맞아요. stare at = ~을 빤히 쳐다보다. "한 곳을 오래 바라보다"라는 뜻이에요. 예문 "The baby stared at the moving toy for minutes."',
-      tag: '숙어 · 뜻 확인'
-    },
-    {
-      id: 47, statement: '"time machine"은 "시간을 재는 시계"가 아니라 "과거나 미래로 이동하는 상상 속의 기계"를 뜻한다.',
-      answer: 'O', displayAnswer: 'O (맞는 설명 · 타임머신)',
-      explain: '맞아요. time machine = 타임머신. 과거나 미래로 이동하는 상상 속의 기계예요. 예문 "The hero built a time machine in his garage."',
-      tag: '어휘 · 뜻 확인'
-    }
-  ];
-
-  /* ------------------------------------------------------- 미니게임 ② 영영풀이 고르기 */
-  var choices = [
-    {
-      id: 48,
-      question: 'n. the planet that is fourth from the sun and looks red from Earth',
-      options: [
-        { key: 'A', label: 'Mars' },
-        { key: 'B', label: 'fog' },
-        { key: 'C', label: 'roar' },
-        { key: 'D', label: 'million' }
-      ],
-      answer: 'A', displayAnswer: 'Mars (화성)',
-      explain: 'Mars = 화성. 태양에서 네 번째 행성이고, 지구에서 보면 붉게 보여요. 예문 "Scientists are still studying the surface of Mars." fog는 안개, roar는 포효예요.',
-      tag: '영영풀이 응용'
-    },
-    {
-      id: 49,
-      question: 'abbr. used after a year to show that it is before the birth of Christ',
-      options: [
-        { key: 'A', label: 'item' },
-        { key: 'B', label: 'BC' },
-        { key: 'C', label: 'T. rex' },
-        { key: 'D', label: 'present' }
-      ],
-      answer: 'B', displayAnswer: 'BC (기원전)',
-      explain: 'BC = 기원전. 연도 뒤에 붙여 "그리스도가 태어나기 전"이라는 뜻을 나타내요. 예문 "The tomb was built in 500 BC."',
-      tag: '영영풀이 응용'
-    },
-    {
-      id: 50,
-      question: 'n. a very large dinosaur with a huge head and very short arms',
-      options: [
-        { key: 'A', label: 'strange' },
-        { key: 'B', label: 'company' },
-        { key: 'C', label: 'T. rex' },
-        { key: 'D', label: 'foolish' }
-      ],
-      answer: 'C', displayAnswer: 'T. rex (티라노사우루스)',
-      explain: 'T. rex = 티라노사우루스. 머리가 아주 크고 앞다리가 매우 짧은 거대한 공룡이에요. 예문 "In the movie, a T. rex ran through the jungle."',
-      tag: '영영풀이 응용'
-    }
-  ];
-
-  var matchQs = matchPairs.map(function (p, i) {
-    return {
-      id: p.id, type: 'match', no: i + 1, word: p.word, meaning: p.meaning,
-      pairKey: 'P' + p.id, answer: 'ok', displayAnswer: p.word + ' ↔ ' + p.meaning,
-      caseNote: CASE.pick,
-      explain: matchExplain[p.id]
-    };
-  });
-
-  var spellQs = spellWords.map(function (s, i) {
-    return {
-      id: s.id, type: 'spell', no: i + 1, word: s.word, meaning: s.meaning,
-      scrambled: s.scrambled, answer: s.word, accept: [],
-      caseNote: CASE.blocks,
-      explain: s.explain
-    };
-  });
-
-  var guessQs = guessWords.map(function (g, i) {
-    return {
-      id: g.id, type: 'guess', no: i + 1, word: g.word, clue: g.clue, clueKo: g.clueKo,
-      answer: g.word, accept: [],
-      caseNote: CASE.guess,
-      explain: guessExplain[g.id]
-    };
-  });
-
-  var oxQs = oxItems.map(function (o, i) {
-    return {
-      id: o.id, type: 'ox', no: i + 1, statement: o.statement,
-      options: [
-        { key: 'O', label: 'O 맞아요' },
-        { key: 'X', label: 'X 틀려요' }
-      ],
-      answer: o.answer, displayAnswer: o.displayAnswer,
-      caseNote: CASE.pick,
-      explain: o.explain, tag: o.tag
-    };
-  });
-
-  var choiceQs = choices.map(function (c, i) {
-    return {
-      id: c.id, type: 'choice', no: i + 1, question: c.question, options: c.options,
-      answer: c.answer, displayAnswer: c.displayAnswer,
-      caseNote: CASE.pick,
-      explain: c.explain, tag: c.tag
-    };
-  });
-
-  /* --------------------------------------------------------------- 섹션 정의 */
-  var SECTIONS = [
-    {
-      key: 'crossword', title: '크로스워드', icon: '🧩', ids: crossword.map(function (q) { return q.id; }),
-      intro: '영영풀이 힌트를 읽고 격자에 알파벳을 채워 보세요. 가로·세로가 만나는 칸은 글자가 자동으로 함께 채워져요.',
-      rule: '번호를 누르면 그 문제의 칸으로 이동해요. 힌트는 공식 영영풀이를 응용한 문장이에요.'
-    },
-    {
-      key: 'wordsearch', title: 'Word Search', icon: '🔍', ids: wordsearch.map(function (q) { return q.id; }),
-      intro: '우리말 뜻과 영영풀이를 보고 8과 핵심 어휘를 알파벳 격자에서 찾아보세요. 첫 글자와 끝 글자를 차례로 누르면 단어가 선택돼요.',
-      rule: '가로·세로·대각선, 거꾸로도 숨어 있어요. 모르면 오른쪽 칸에 직접 입력해도 돼요.'
-    },
-    {
-      key: 'ladder', title: '사다리타기', icon: '🪜', ids: ladder.map(function (q) { return q.id; }),
-      intro: '왼쪽의 숙어를 누른 뒤, 뜻이 맞는 우리말 칸을 누르면 사다리가 이어져요.',
-      rule: '한 번 연결하면 바꿀 수 없으니 신중하게 골라요!'
-    },
-    {
-      key: 'blank', title: '문맥 빈칸', icon: '✍️', ids: blanks.map(function (q) { return q.id; }),
-      intro: '보기 8단어를 문맥에 맞는 문장에 넣어 보세요. 때에 따라 형태를 바꿔야 하는 문제도 있어요.',
-      rule: '대소문자는 구분하지 않아요. 철자와 형태가 정확해야 정답! 우리말 지문의 빨간 밑줄이 그 단어의 뜻이에요.'
-    },
-    {
-      key: 'mini1', title: '미니게임 ①', icon: '🎴', ids: matchQs.concat(spellQs).map(function (q) { return q.id; }),
-      intro: '카드 짝맞추기(단어 ↔ 영영풀이)와 철자 블록(애너그램)이 준비되어 있어요.',
-      rule: '카드는 두 장씩 눌러 짝을 맞춰요. 철자 블록은 글자를 차례로 눌러 단어를 만들어요.'
-    },
-    {
-      key: 'mini2', title: '미니게임 ②', icon: '🎯', ids: guessQs.concat(oxQs, choiceQs).map(function (q) { return q.id; }),
-      intro: '영영풀이 글자 추리 · OX 퀴즈 · 영영풀이 고르기가 준비되어 있어요.',
-      rule: '글자 추리는 틀린 글자 8번까지 도전할 수 있어요.'
-    }
-  ];
-
-  var QUESTIONS = [].concat(crossword, wordsearch, ladder, blanks, matchQs, spellQs, guessQs, oxQs, choiceQs);
-
-  /* ------------------------------------------------------------- 체험용 샘플 */
-  var SEEDS = [
-    { id: '2101', correct: 47, elapsedMs: 1050000, wrong: [6, 28, 34] },
-    { id: '2102', correct: 42, elapsedMs: 1240000, wrong: [3, 11, 19, 26, 30, 37, 43, 48] },
-    { id: '2103', correct: 39, elapsedMs: 1470000, wrong: [2, 7, 13, 20, 25, 29, 33, 41, 45, 49, 50] },
-    { id: '2201', correct: 45, elapsedMs: 1150000, wrong: [5, 16, 22, 31, 38] },
-    { id: '2202', correct: 36, elapsedMs: 1620000, wrong: [1, 4, 9, 15, 21, 27, 32, 35, 40, 42, 44, 46, 47, 50] },
-    { id: '2301', correct: 48, elapsedMs: 990000, wrong: [12, 29] }
-  ].map(function (s, i) {
-    return {
-      id: s.id, correct: s.correct, score: s.correct * 2, total: 50,
-      elapsedMs: s.elapsedMs, submittedAt: Date.UTC(2026, 11, 1, 0, 10, 0) + i * 60000,
-      wrong: s.wrong, seed: true
-    };
-  });
+  /* 정답·허용답안·해설은 이 파일에 없다 — 전부 서버(Google Apps Script) 안에 있다. */
 
   var META = {
-    title: 'Time Travel',
-    passage: 'A Butterfly That Changed the Future',
-    subtitle: 'Lesson 8 · 어휘 50문항',
-    book: '동아출판 중2 영어 (윤정미)',
-    total: 50,
-    pointsPer: 2,
-    /* 교사용 비밀번호는 SHA-256 해시로만 둔다 (원문이 페이지 소스에 남지 않게).
-       hashPassword('teacher', pw) 값 — 검증: core.hashPassword */
-    teacherPasswordHash: [
-      'f3abe3439ec0100986736d4afc78a4d203828afedb3f2dc232fb52a142fdd72e',
-      'ed5bb7f472bf06f93904620c9e77b8d8426e11cfdb847d862657711c5c80a046'
-    ],
-    storageKey: 'dy2_l8_quiz_v2',
-    quizId: 'm2-l8',
-    /* 공유(실시간 집계) 기본값 — Google Apps Script 웹앱(선생님 계정 안에서 돈다).
-       ?sync= 없이 예전 링크·QR로 들어와도 이 주소로 모인다. 교사용 ⚙️ 공유 주소 설정에서 덮어쓸 수 있다. */
-    syncUrl: 'https://script.google.com/macros/s/AKfycbyvQgsY60W378whtFfMmKns937U6gMGSmje9l42mLM1KpK6OrFC_P90KOH_kZqxY8CS/exec',
-    syncKey: 'hyeona-8f3k2',
-    shareUrl: 'https://kyonakyona.github.io/english-quiz-18/m2-l8/'
-  };
+ "title": "Time Travel",
+ "subtitle": "Lesson 8 · 어휘 50문항",
+ "book": "동아출판 중2 영어 (윤정미)",
+ "total": 50,
+ "pointsPer": 2,
+ "storageKey": "dy2_l8_quiz_v2",
+ "quizId": "m2-l8",
+ "syncUrl": "https://script.google.com/macros/s/AKfycbyvQgsY60W378whtFfMmKns937U6gMGSmje9l42mLM1KpK6OrFC_P90KOH_kZqxY8CS/exec",
+ "shareUrl": "https://kyonakyona.github.io/english-quiz-18/m2-l8/",
+ "passage": "A Butterfly That Changed the Future"
+};
+
+  var QUESTIONS = [
+ {
+  "id": 1,
+  "type": "crossword",
+  "num": 1,
+  "dir": "D",
+  "row": 0,
+  "col": 9,
+  "len": 6,
+  "clue": "n. a thick tropical forest where trees and plants grow so closely that walking through is hard",
+  "clueKo": "정글, 밀림 (지대)",
+  "caseNote": "⌨️ 격자에 대문자·소문자 아무렇게나 채워도 정답이에요"
+ },
+ {
+  "id": 2,
+  "type": "crossword",
+  "num": 2,
+  "dir": "A",
+  "row": 1,
+  "col": 3,
+  "len": 8,
+  "clue": "n. a huge animal that lived on Earth millions of years ago and is not alive today",
+  "clueKo": "공룡",
+  "caseNote": "⌨️ 격자에 대문자·소문자 아무렇게나 채워도 정답이에요"
+ },
+ {
+  "id": 3,
+  "type": "crossword",
+  "num": 3,
+  "dir": "D",
+  "row": 1,
+  "col": 4,
+  "len": 11,
+  "clue": "n. something a teacher or a coach tells you that you must do",
+  "clueKo": "지시 (설명)",
+  "caseNote": "⌨️ 격자에 대문자·소문자 아무렇게나 채워도 정답이에요"
+ },
+ {
+  "id": 4,
+  "type": "crossword",
+  "num": 4,
+  "dir": "A",
+  "row": 5,
+  "col": 3,
+  "len": 9,
+  "clue": "n. the official leader of a country that does not have a king or queen",
+  "clueKo": "대통령",
+  "caseNote": "⌨️ 격자에 대문자·소문자 아무렇게나 채워도 정답이에요"
+ },
+ {
+  "id": 5,
+  "type": "crossword",
+  "num": 5,
+  "dir": "D",
+  "row": 5,
+  "col": 6,
+  "len": 7,
+  "clue": "n. the state you are in when nobody speaks and no sound can be heard",
+  "clueKo": "침묵, 정적",
+  "caseNote": "⌨️ 격자에 대문자·소문자 아무렇게나 채워도 정답이에요"
+ },
+ {
+  "id": 6,
+  "type": "crossword",
+  "num": 6,
+  "dir": "D",
+  "row": 5,
+  "col": 11,
+  "len": 6,
+  "clue": "prep. in the direction of a person or a thing",
+  "clueKo": "…을 향하여",
+  "caseNote": "⌨️ 격자에 대문자·소문자 아무렇게나 채워도 정답이에요"
+ },
+ {
+  "id": 7,
+  "type": "crossword",
+  "num": 7,
+  "dir": "A",
+  "row": 9,
+  "col": 0,
+  "len": 7,
+  "clue": "n. the number 1,000,000",
+  "clueKo": "100만",
+  "caseNote": "⌨️ 격자에 대문자·소문자 아무렇게나 채워도 정답이에요"
+ },
+ {
+  "id": 8,
+  "type": "crossword",
+  "num": 8,
+  "dir": "A",
+  "row": 11,
+  "col": 1,
+  "len": 7,
+  "clue": "n. the person who first started an organization such as a school or a company",
+  "clueKo": "설립자, 창립자",
+  "caseNote": "⌨️ 격자에 대문자·소문자 아무렇게나 채워도 정답이에요"
+ },
+ {
+  "id": 9,
+  "type": "wordsearch",
+  "no": 1,
+  "word": "CONFUSED",
+  "len": 8,
+  "clue": "혼란스러워하는",
+  "clueEn": "a. unable to think clearly or to understand what is happening",
+  "caseNote": "👆 찾은 단어는 자동으로 저장돼요 · 대소문자 구분 없음"
+ },
+ {
+  "id": 10,
+  "type": "wordsearch",
+  "no": 2,
+  "word": "FOOLISH",
+  "len": 7,
+  "clue": "어리석은",
+  "clueEn": "a. silly and not showing good judgment",
+  "caseNote": "👆 찾은 단어는 자동으로 저장돼요 · 대소문자 구분 없음"
+ },
+ {
+  "id": 11,
+  "type": "wordsearch",
+  "no": 3,
+  "word": "ROAR",
+  "len": 4,
+  "clue": "포효 (으르렁거리는 소리)",
+  "clueEn": "n. a very loud, deep sound such as the one a lion makes",
+  "caseNote": "👆 찾은 단어는 자동으로 저장돼요 · 대소문자 구분 없음"
+ },
+ {
+  "id": 12,
+  "type": "wordsearch",
+  "no": 4,
+  "word": "FOG",
+  "len": 3,
+  "clue": "안개",
+  "clueEn": "n. thick cloud close to the ground that makes it hard to see",
+  "caseNote": "👆 찾은 단어는 자동으로 저장돼요 · 대소문자 구분 없음"
+ },
+ {
+  "id": 13,
+  "type": "wordsearch",
+  "no": 5,
+  "word": "MUD",
+  "len": 3,
+  "clue": "진흙",
+  "clueEn": "n. wet, soft earth that sticks to your shoes",
+  "caseNote": "👆 찾은 단어는 자동으로 저장돼요 · 대소문자 구분 없음"
+ },
+ {
+  "id": 14,
+  "type": "wordsearch",
+  "no": 6,
+  "word": "PATH",
+  "len": 4,
+  "clue": "길 (좁은 길)",
+  "clueEn": "n. a narrow way for people or animals to walk along",
+  "caseNote": "👆 찾은 단어는 자동으로 저장돼요 · 대소문자 구분 없음"
+ },
+ {
+  "id": 15,
+  "type": "wordsearch",
+  "no": 7,
+  "word": "SCARED",
+  "len": 6,
+  "clue": "무서워하는, 겁먹은",
+  "clueEn": "a. feeling afraid or worried about something",
+  "caseNote": "👆 찾은 단어는 자동으로 저장돼요 · 대소문자 구분 없음"
+ },
+ {
+  "id": 16,
+  "type": "wordsearch",
+  "no": 8,
+  "word": "SUDDENLY",
+  "len": 8,
+  "clue": "갑자기",
+  "clueEn": "ad. very quickly and without any warning",
+  "caseNote": "👆 찾은 단어는 자동으로 저장돼요 · 대소문자 구분 없음"
+ },
+ {
+  "id": 17,
+  "type": "ladder",
+  "no": 1,
+  "left": "at any time",
+  "options": [
+   {
+    "key": "L5",
+    "label": "~에서 나오다"
+   },
+   {
+    "key": "L2",
+    "label": "~로 (뒤)덮여 있다"
+   },
+   {
+    "key": "L7",
+    "label": "전혀 ~이 아니다"
+   },
+   {
+    "key": "L0",
+    "label": "언제라도, 아무 때나"
+   },
+   {
+    "key": "L4",
+    "label": "뒤돌다, 몸을 돌리다"
+   },
+   {
+    "key": "L6",
+    "label": "이루어지다, 실현되다"
+   },
+   {
+    "key": "L1",
+    "label": "우연히, 실수로"
+   },
+   {
+    "key": "L3",
+    "label": "~을 위험에 빠뜨리다"
+   }
+  ],
+  "caseNote": "👆 눌러서 고르는 문제예요 · 대소문자 입력은 없어요"
+ },
+ {
+  "id": 18,
+  "type": "ladder",
+  "no": 2,
+  "left": "by accident",
+  "options": [
+   {
+    "key": "L5",
+    "label": "~에서 나오다"
+   },
+   {
+    "key": "L2",
+    "label": "~로 (뒤)덮여 있다"
+   },
+   {
+    "key": "L7",
+    "label": "전혀 ~이 아니다"
+   },
+   {
+    "key": "L0",
+    "label": "언제라도, 아무 때나"
+   },
+   {
+    "key": "L4",
+    "label": "뒤돌다, 몸을 돌리다"
+   },
+   {
+    "key": "L6",
+    "label": "이루어지다, 실현되다"
+   },
+   {
+    "key": "L1",
+    "label": "우연히, 실수로"
+   },
+   {
+    "key": "L3",
+    "label": "~을 위험에 빠뜨리다"
+   }
+  ],
+  "caseNote": "👆 눌러서 고르는 문제예요 · 대소문자 입력은 없어요"
+ },
+ {
+  "id": 19,
+  "type": "ladder",
+  "no": 3,
+  "left": "be covered in",
+  "options": [
+   {
+    "key": "L5",
+    "label": "~에서 나오다"
+   },
+   {
+    "key": "L2",
+    "label": "~로 (뒤)덮여 있다"
+   },
+   {
+    "key": "L7",
+    "label": "전혀 ~이 아니다"
+   },
+   {
+    "key": "L0",
+    "label": "언제라도, 아무 때나"
+   },
+   {
+    "key": "L4",
+    "label": "뒤돌다, 몸을 돌리다"
+   },
+   {
+    "key": "L6",
+    "label": "이루어지다, 실현되다"
+   },
+   {
+    "key": "L1",
+    "label": "우연히, 실수로"
+   },
+   {
+    "key": "L3",
+    "label": "~을 위험에 빠뜨리다"
+   }
+  ],
+  "caseNote": "👆 눌러서 고르는 문제예요 · 대소문자 입력은 없어요"
+ },
+ {
+  "id": 20,
+  "type": "ladder",
+  "no": 4,
+  "left": "put ~ in danger",
+  "options": [
+   {
+    "key": "L5",
+    "label": "~에서 나오다"
+   },
+   {
+    "key": "L2",
+    "label": "~로 (뒤)덮여 있다"
+   },
+   {
+    "key": "L7",
+    "label": "전혀 ~이 아니다"
+   },
+   {
+    "key": "L0",
+    "label": "언제라도, 아무 때나"
+   },
+   {
+    "key": "L4",
+    "label": "뒤돌다, 몸을 돌리다"
+   },
+   {
+    "key": "L6",
+    "label": "이루어지다, 실현되다"
+   },
+   {
+    "key": "L1",
+    "label": "우연히, 실수로"
+   },
+   {
+    "key": "L3",
+    "label": "~을 위험에 빠뜨리다"
+   }
+  ],
+  "caseNote": "👆 눌러서 고르는 문제예요 · 대소문자 입력은 없어요"
+ },
+ {
+  "id": 21,
+  "type": "ladder",
+  "no": 5,
+  "left": "turn around",
+  "options": [
+   {
+    "key": "L5",
+    "label": "~에서 나오다"
+   },
+   {
+    "key": "L2",
+    "label": "~로 (뒤)덮여 있다"
+   },
+   {
+    "key": "L7",
+    "label": "전혀 ~이 아니다"
+   },
+   {
+    "key": "L0",
+    "label": "언제라도, 아무 때나"
+   },
+   {
+    "key": "L4",
+    "label": "뒤돌다, 몸을 돌리다"
+   },
+   {
+    "key": "L6",
+    "label": "이루어지다, 실현되다"
+   },
+   {
+    "key": "L1",
+    "label": "우연히, 실수로"
+   },
+   {
+    "key": "L3",
+    "label": "~을 위험에 빠뜨리다"
+   }
+  ],
+  "caseNote": "👆 눌러서 고르는 문제예요 · 대소문자 입력은 없어요"
+ },
+ {
+  "id": 22,
+  "type": "ladder",
+  "no": 6,
+  "left": "get out of",
+  "options": [
+   {
+    "key": "L5",
+    "label": "~에서 나오다"
+   },
+   {
+    "key": "L2",
+    "label": "~로 (뒤)덮여 있다"
+   },
+   {
+    "key": "L7",
+    "label": "전혀 ~이 아니다"
+   },
+   {
+    "key": "L0",
+    "label": "언제라도, 아무 때나"
+   },
+   {
+    "key": "L4",
+    "label": "뒤돌다, 몸을 돌리다"
+   },
+   {
+    "key": "L6",
+    "label": "이루어지다, 실현되다"
+   },
+   {
+    "key": "L1",
+    "label": "우연히, 실수로"
+   },
+   {
+    "key": "L3",
+    "label": "~을 위험에 빠뜨리다"
+   }
+  ],
+  "caseNote": "👆 눌러서 고르는 문제예요 · 대소문자 입력은 없어요"
+ },
+ {
+  "id": 23,
+  "type": "ladder",
+  "no": 7,
+  "left": "come true",
+  "options": [
+   {
+    "key": "L5",
+    "label": "~에서 나오다"
+   },
+   {
+    "key": "L2",
+    "label": "~로 (뒤)덮여 있다"
+   },
+   {
+    "key": "L7",
+    "label": "전혀 ~이 아니다"
+   },
+   {
+    "key": "L0",
+    "label": "언제라도, 아무 때나"
+   },
+   {
+    "key": "L4",
+    "label": "뒤돌다, 몸을 돌리다"
+   },
+   {
+    "key": "L6",
+    "label": "이루어지다, 실현되다"
+   },
+   {
+    "key": "L1",
+    "label": "우연히, 실수로"
+   },
+   {
+    "key": "L3",
+    "label": "~을 위험에 빠뜨리다"
+   }
+  ],
+  "caseNote": "👆 눌러서 고르는 문제예요 · 대소문자 입력은 없어요"
+ },
+ {
+  "id": 24,
+  "type": "ladder",
+  "no": 8,
+  "left": "not ~ at all",
+  "options": [
+   {
+    "key": "L5",
+    "label": "~에서 나오다"
+   },
+   {
+    "key": "L2",
+    "label": "~로 (뒤)덮여 있다"
+   },
+   {
+    "key": "L7",
+    "label": "전혀 ~이 아니다"
+   },
+   {
+    "key": "L0",
+    "label": "언제라도, 아무 때나"
+   },
+   {
+    "key": "L4",
+    "label": "뒤돌다, 몸을 돌리다"
+   },
+   {
+    "key": "L6",
+    "label": "이루어지다, 실현되다"
+   },
+   {
+    "key": "L1",
+    "label": "우연히, 실수로"
+   },
+   {
+    "key": "L3",
+    "label": "~을 위험에 빠뜨리다"
+   }
+  ],
+  "caseNote": "👆 눌러서 고르는 문제예요 · 대소문자 입력은 없어요"
+ },
+ {
+  "id": 25,
+  "type": "blank",
+  "no": 1,
+  "len": 6,
+  "before": "After the heavy rain stopped, the sun began to",
+  "after": " from behind the clouds.",
+  "prompt": "💬 폭우가 그친 뒤, 구름 뒤에서 해가 {{나타나기}} 시작했다.",
+  "hint": "💡 to 뒤에는 동사원형이 와요",
+  "tag": "문맥 추론",
+  "caseNote": "✏️ 소문자로 입력하세요 (대소문자 구분은 하지 않아요)"
+ },
+ {
+  "id": 26,
+  "type": "blank",
+  "no": 2,
+  "len": 6,
+  "before": "Last winter's heavy snow",
+  "after": " big problems for the delivery trucks.",
+  "prompt": "💬 지난겨울 폭설이 배달 트럭들에게 큰 {{문제를 일으켰다}}.",
+  "hint": "💡 지난 일이니까 과거형으로 써요",
+  "tag": "문맥 추론 · 형태 변화",
+  "caseNote": "✏️ 소문자로 입력하세요 (대소문자 구분은 하지 않아요)"
+ },
+ {
+  "id": 27,
+  "type": "blank",
+  "no": 3,
+  "len": 7,
+  "before": "It is hard to",
+  "after": " when you run in very cold air.",
+  "prompt": "💬 아주 찬 공기 속에서 달리면 {{숨을 쉬기}}가 힘들다.",
+  "hint": "💡 to 뒤에는 동사원형이 와요",
+  "tag": "문맥 추론",
+  "caseNote": "✏️ 소문자로 입력하세요 (대소문자 구분은 하지 않아요)"
+ },
+ {
+  "id": 28,
+  "type": "blank",
+  "no": 4,
+  "len": 8,
+  "before": "When the lights went out, some of the younger students",
+  "after": " and ran out of the room.",
+  "prompt": "💬 불이 꺼졌을 때, 어린 학생 몇 명이 {{겁에 질려 어쩔 줄 몰라 하며}} 교실 밖으로 뛰어나갔다.",
+  "hint": "💡 과거 이야기예요 · 마지막 자음을 한 번 더 쓰고 -ed를 붙여요",
+  "tag": "문맥 추론 · 형태 변화",
+  "caseNote": "✏️ 소문자로 입력하세요 (대소문자 구분은 하지 않아요)"
+ },
+ {
+  "id": 29,
+  "type": "blank",
+  "no": 5,
+  "len": 7,
+  "before": "The little boy could not stop",
+  "after": " at the robot in the museum.",
+  "prompt": "💬 그 어린 소년은 박물관의 로봇을 {{빤히 쳐다보는 것}}을 멈출 수 없었다.",
+  "hint": "💡 stop ~ing 구문이에요 · -ing 형태로 써요",
+  "tag": "문맥 추론 · 형태 변화",
+  "caseNote": "✏️ 소문자로 입력하세요 (대소문자 구분은 하지 않아요)"
+ },
+ {
+  "id": 30,
+  "type": "blank",
+  "no": 6,
+  "len": 9,
+  "before": "She",
+  "after": " something into my ear so that the teacher could not hear.",
+  "prompt": "💬 그녀는 선생님이 듣지 못하도록 내 귀에 무언가를 {{속삭였다}}.",
+  "hint": "💡 과거 이야기이므로 -ed를 붙여요",
+  "tag": "문맥 추론 · 형태 변화",
+  "caseNote": "✏️ 소문자로 입력하세요 (대소문자 구분은 하지 않아요)"
+ },
+ {
+  "id": 31,
+  "type": "blank",
+  "no": 7,
+  "len": 3,
+  "before": "Can you",
+  "after": " the broken wheel on my bike before tomorrow?",
+  "prompt": "💬 내일 전까지 내 자전거의 고장 난 바퀴를 {{고쳐 줄}} 수 있니?",
+  "hint": "💡 Can you 뒤에는 동사원형이 와요",
+  "tag": "문맥 추론",
+  "caseNote": "✏️ 소문자로 입력하세요 (대소문자 구분은 하지 않아요)"
+ },
+ {
+  "id": 32,
+  "type": "blank",
+  "no": 8,
+  "len": 6,
+  "before": "Nobody could imagine a machine that would",
+  "after": " people's lives so completely.",
+  "prompt": "💬 사람들의 삶을 그렇게 완전히 {{바꿔 놓을}} 기계를 아무도 상상하지 못했다.",
+  "hint": "💡 would 뒤에는 동사원형이 와요",
+  "tag": "문맥 추론",
+  "caseNote": "✏️ 소문자로 입력하세요 (대소문자 구분은 하지 않아요)"
+ },
+ {
+  "id": 33,
+  "type": "match",
+  "no": 1,
+  "word": "unthinkable",
+  "meaning": "so strange or bad that you cannot even imagine it",
+  "pairKey": "P33",
+  "caseNote": "👆 눌러서 고르는 문제예요 · 대소문자 입력은 없어요"
+ },
+ {
+  "id": 34,
+  "type": "match",
+  "no": 2,
+  "word": "terrified",
+  "meaning": "extremely afraid",
+  "pairKey": "P34",
+  "caseNote": "👆 눌러서 고르는 문제예요 · 대소문자 입력은 없어요"
+ },
+ {
+  "id": 35,
+  "type": "match",
+  "no": 3,
+  "word": "shocked",
+  "meaning": "suddenly very surprised, usually in an unpleasant way",
+  "pairKey": "P35",
+  "caseNote": "👆 눌러서 고르는 문제예요 · 대소문자 입력은 없어요"
+ },
+ {
+  "id": 36,
+  "type": "match",
+  "no": 4,
+  "word": "present",
+  "meaning": "the time we are living in now, not the past or the future",
+  "pairKey": "P36",
+  "caseNote": "👆 눌러서 고르는 문제예요 · 대소문자 입력은 없어요"
+ },
+ {
+  "id": 37,
+  "type": "spell",
+  "no": 1,
+  "len": 7,
+  "meaning": "성나서, 화가 나서",
+  "scrambled": "RNGYAIL",
+  "caseNote": "🔤 블록을 눌러 철자를 맞추세요 · 대소문자 구분 없음"
+ },
+ {
+  "id": 38,
+  "type": "spell",
+  "no": 2,
+  "len": 4,
+  "meaning": "품목, 물품",
+  "scrambled": "EITM",
+  "caseNote": "🔤 블록을 눌러 철자를 맞추세요 · 대소문자 구분 없음"
+ },
+ {
+  "id": 39,
+  "type": "spell",
+  "no": 3,
+  "len": 5,
+  "meaning": "웃긴, 우스운",
+  "scrambled": "NFYNU",
+  "caseNote": "🔤 블록을 눌러 철자를 맞추세요 · 대소문자 구분 없음"
+ },
+ {
+  "id": 40,
+  "type": "spell",
+  "no": 4,
+  "len": 4,
+  "meaning": "바보",
+  "scrambled": "OFOL",
+  "caseNote": "🔤 블록을 눌러 철자를 맞추세요 · 대소문자 구분 없음"
+ },
+ {
+  "id": 41,
+  "type": "blank",
+  "no": 1,
+  "len": 9,
+  "ww": true,
+  "before": "",
+  "after": "",
+  "prompt": "💬 나비 — an insect with large, often colorful wings that flies from flower to flower",
+  "hint": "💡 영영풀이에 맞는 단어를 쓰세요 · 9글자",
+  "tag": "영영풀이",
+  "caseNote": "✏️ 대소문자 구분 없이 채점해요"
+ },
+ {
+  "id": 42,
+  "type": "blank",
+  "no": 2,
+  "len": 6,
+  "ww": true,
+  "before": "",
+  "after": "",
+  "prompt": "💬 미래 — the time that will come after now",
+  "hint": "💡 영영풀이에 맞는 단어를 쓰세요 · 6글자",
+  "tag": "영영풀이",
+  "caseNote": "✏️ 대소문자 구분 없이 채점해요"
+ },
+ {
+  "id": 43,
+  "type": "blank",
+  "no": 3,
+  "len": 7,
+  "ww": true,
+  "before": "",
+  "after": "",
+  "prompt": "💬 이상한, 낯선 — unusual or not familiar",
+  "hint": "💡 영영풀이에 맞는 단어를 쓰세요 · 7글자",
+  "tag": "영영풀이",
+  "caseNote": "✏️ 대소문자 구분 없이 채점해요"
+ },
+ {
+  "id": 44,
+  "type": "blank",
+  "no": 4,
+  "len": 7,
+  "ww": true,
+  "before": "",
+  "after": "",
+  "prompt": "💬 회사; 함께 있는 사람들 — a business that makes or sells things, or the people who are with you",
+  "hint": "💡 영영풀이에 맞는 단어를 쓰세요 · 7글자",
+  "tag": "영영풀이",
+  "caseNote": "✏️ 대소문자 구분 없이 채점해요"
+ },
+ {
+  "id": 45,
+  "type": "ox",
+  "no": 1,
+  "statement": "\"except\"는 \"~을 포함해서\"라는 뜻이므로, \"Everyone except Mina came.\"는 미나도 왔다는 말이 된다.",
+  "options": [
+   {
+    "key": "O",
+    "label": "O 맞아요"
+   },
+   {
+    "key": "X",
+    "label": "X 틀려요"
+   }
+  ],
+  "tag": "숙어 · 뜻 확인",
+  "caseNote": "👆 눌러서 고르는 문제예요 · 대소문자 입력은 없어요"
+ },
+ {
+  "id": 46,
+  "type": "ox",
+  "no": 2,
+  "statement": "\"stare at\"은 \"~을 빤히 쳐다보다\"라는 뜻이라서, \"It is rude to stare at strangers.\"는 낯선 사람을 빤히 쳐다보는 것은 무례하다는 말이 된다.",
+  "options": [
+   {
+    "key": "O",
+    "label": "O 맞아요"
+   },
+   {
+    "key": "X",
+    "label": "X 틀려요"
+   }
+  ],
+  "tag": "숙어 · 뜻 확인",
+  "caseNote": "👆 눌러서 고르는 문제예요 · 대소문자 입력은 없어요"
+ },
+ {
+  "id": 47,
+  "type": "ox",
+  "no": 3,
+  "statement": "\"time machine\"은 \"시간을 재는 시계\"가 아니라 \"과거나 미래로 이동하는 상상 속의 기계\"를 뜻한다.",
+  "options": [
+   {
+    "key": "O",
+    "label": "O 맞아요"
+   },
+   {
+    "key": "X",
+    "label": "X 틀려요"
+   }
+  ],
+  "tag": "어휘 · 뜻 확인",
+  "caseNote": "👆 눌러서 고르는 문제예요 · 대소문자 입력은 없어요"
+ },
+ {
+  "id": 48,
+  "type": "choice",
+  "no": 1,
+  "question": "n. the planet that is fourth from the sun and looks red from Earth",
+  "options": [
+   {
+    "key": "A",
+    "label": "Mars"
+   },
+   {
+    "key": "B",
+    "label": "fog"
+   },
+   {
+    "key": "C",
+    "label": "roar"
+   },
+   {
+    "key": "D",
+    "label": "million"
+   }
+  ],
+  "tag": "영영풀이 응용",
+  "tagCls": "",
+  "ctx": "",
+  "caseNote": "👆 눌러서 고르는 문제예요 · 대소문자 입력은 없어요"
+ },
+ {
+  "id": 49,
+  "type": "choice",
+  "no": 2,
+  "question": "abbr. used after a year to show that it is before the birth of Christ",
+  "options": [
+   {
+    "key": "A",
+    "label": "item"
+   },
+   {
+    "key": "B",
+    "label": "BC"
+   },
+   {
+    "key": "C",
+    "label": "T. rex"
+   },
+   {
+    "key": "D",
+    "label": "present"
+   }
+  ],
+  "tag": "영영풀이 응용",
+  "tagCls": "",
+  "ctx": "",
+  "caseNote": "👆 눌러서 고르는 문제예요 · 대소문자 입력은 없어요"
+ },
+ {
+  "id": 50,
+  "type": "choice",
+  "no": 3,
+  "question": "n. a very large dinosaur with a huge head and very short arms",
+  "options": [
+   {
+    "key": "A",
+    "label": "strange"
+   },
+   {
+    "key": "B",
+    "label": "company"
+   },
+   {
+    "key": "C",
+    "label": "T. rex"
+   },
+   {
+    "key": "D",
+    "label": "foolish"
+   }
+  ],
+  "tag": "영영풀이 응용",
+  "tagCls": "",
+  "ctx": "",
+  "caseNote": "👆 눌러서 고르는 문제예요 · 대소문자 입력은 없어요"
+ }
+];
+
+  var SECTIONS = [
+ {
+  "key": "crossword",
+  "title": "크로스워드",
+  "icon": "🧩",
+  "ids": [
+   1,
+   2,
+   3,
+   4,
+   5,
+   6,
+   7,
+   8
+  ],
+  "intro": "영영풀이 힌트를 읽고 격자에 알파벳을 채워 보세요. 가로·세로가 만나는 칸은 글자가 자동으로 함께 채워져요.",
+  "rule": "번호를 누르면 그 문제의 칸으로 이동해요. 힌트는 공식 영영풀이를 응용한 문장이에요."
+ },
+ {
+  "key": "wordsearch",
+  "title": "Word Search",
+  "icon": "🔍",
+  "ids": [
+   9,
+   10,
+   11,
+   12,
+   13,
+   14,
+   15,
+   16
+  ],
+  "intro": "우리말 뜻과 영영풀이를 보고 8과 핵심 어휘를 알파벳 격자에서 찾아보세요. 첫 글자와 끝 글자를 차례로 누르면 단어가 선택돼요.",
+  "rule": "가로·세로·대각선, 거꾸로도 숨어 있어요. 모르면 오른쪽 칸에 직접 입력해도 돼요."
+ },
+ {
+  "key": "ladder",
+  "title": "사다리타기",
+  "icon": "🪜",
+  "ids": [
+   17,
+   18,
+   19,
+   20,
+   21,
+   22,
+   23,
+   24
+  ],
+  "intro": "왼쪽의 숙어를 누른 뒤, 뜻이 맞는 우리말 칸을 누르면 사다리가 이어져요.",
+  "rule": "한 번 연결하면 바꿀 수 없으니 신중하게 골라요!"
+ },
+ {
+  "key": "blank",
+  "title": "문맥 빈칸",
+  "icon": "✍️",
+  "ids": [
+   25,
+   26,
+   27,
+   28,
+   29,
+   30,
+   31,
+   32
+  ],
+  "intro": "보기 8단어를 문맥에 맞는 문장에 넣어 보세요. 때에 따라 형태를 바꿔야 하는 문제도 있어요.",
+  "rule": "대소문자는 구분하지 않아요. 철자와 형태가 정확해야 정답! 우리말 지문의 빨간 밑줄이 그 단어의 뜻이에요."
+ },
+ {
+  "key": "mini1",
+  "title": "미니게임 ①",
+  "icon": "🎴",
+  "ids": [
+   33,
+   34,
+   35,
+   36,
+   37,
+   38,
+   39,
+   40
+  ],
+  "intro": "카드 짝맞추기(단어 ↔ 영영풀이)와 철자 블록(애너그램)이 준비되어 있어요.",
+  "rule": "카드는 두 장씩 눌러 짝을 맞춰요. 철자 블록은 글자를 차례로 눌러 단어를 만들어요."
+ },
+ {
+  "key": "mini2",
+  "title": "미니게임 ②",
+  "icon": "🎯",
+  "ids": [
+   41,
+   42,
+   43,
+   44,
+   45,
+   46,
+   47,
+   48,
+   49,
+   50
+  ],
+  "intro": "영영풀이를 보고 단어를 쓰고, OX 퀴즈와 영영풀이 고르기가 준비되어 있어요.",
+  "rule": "대소문자 구분 없이 채점해요. 정답은 제출할 때 서버에서 채점해요."
+ }
+];
+
+  function pick(t) { return QUESTIONS.filter(function (q) { return q.type === t; }); }
 
   global.QuizData = {
-    META: META, SECTIONS: SECTIONS, QUESTIONS: QUESTIONS, SEEDS: SEEDS,
-    crossword: crossword, wordsearch: wordsearch, ladder: ladder, blanks: blanks,
-    blankBank: blankBank,
-    matchQs: matchQs, spellQs: spellQs, guessQs: guessQs, oxQs: oxQs, choiceQs: choiceQs
+    META: META, SECTIONS: SECTIONS, QUESTIONS: QUESTIONS,
+    crossword: pick('crossword'), wordsearch: pick('wordsearch'), ladder: pick('ladder'),
+    blanks: pick('blank'), blankBank: [
+ "stare",
+ "breathe",
+ "change",
+ "panic",
+ "appear",
+ "fix",
+ "whisper",
+ "cause"
+], matchQs: pick('match'), spellQs: pick('spell'),
+    guessQs: [], oxQs: pick('ox'), choiceQs: pick('choice')
   };
 })(typeof window !== 'undefined' ? window : this);
-
 </script>
 <script>
+
 window.QuizPuzzles = {"wordsearch": {"size": 12, "rows": ["CCTAPIRSHGWP", "RROPMUECHUEQ", "MXANDVYACFYS", "BHJUFYARIYPT", "XSMMWUZENLMX", "ZISOELSDDNBE", "PLGIGHVENEYU", "JONQMOTSDDLR", "SONSHKFAVDAI", "TFVWFWKRPUSS", "DWUGURAORSSI", "JDCPUPCLZCNE"], "words": [{"word": "CONFUSED", "cells": [[0, 1], [1, 2], [2, 3], [3, 4], [4, 5], [5, 6], [6, 7], [7, 8]]}, {"word": "FOOLISH", "cells": [[9, 1], [8, 1], [7, 1], [6, 1], [5, 1], [4, 1], [3, 1]]}, {"word": "ROAR", "cells": [[10, 8], [10, 7], [10, 6], [10, 5]]}, {"word": "FOG", "cells": [[8, 6], [7, 5], [6, 4]]}, {"word": "MUD", "cells": [[4, 2], [3, 3], [2, 4]]}, {"word": "PATH", "cells": [[9, 8], [8, 7], [7, 6], [6, 5]]}, {"word": "SCARED", "cells": [[0, 7], [1, 7], [2, 7], [3, 7], [4, 7], [5, 7]]}, {"word": "SUDDENLY", "cells": [[10, 9], [9, 9], [8, 9], [7, 9], [6, 9], [5, 9], [4, 9], [3, 9]]}]}};
 </script>
 <script>
+
 /* ==========================================================================
    QuizCore — 채점 · 학번 · 등수 · CSV · QR (DOM 없이 동작하는 순수 로직)
    단일 HTML 안에 그대로 들어가며, 테스트에서도 이 블록만 떼어 실행한다.
@@ -1175,11 +1711,8 @@ window.QuizPuzzles = {"wordsearch": {"size": 12, "rows": ["CCTAPIRSHGWP", "RROPM
     };
   })();
 
-  function hashPassword(salt, pw) { return SHA('dy8|' + salt + '|' + pw); }
-  function makeSalt(seedText) {
-    var t = String(seedText || '') + '|' + Date.now() + '|' + Math.random();
-    return SHA(t).slice(0, 12);
-  }
+  /* hashPassword — 서버로 이동 */
+  /* makeSalt — 서버로 이동 */
 
   /* ------------------------------------------------------------ 답안 정규화 */
   var CONTRACTION_PAIRS = [
@@ -1207,44 +1740,14 @@ window.QuizPuzzles = {"wordsearch": {"size": 12, "rows": ["CCTAPIRSHGWP", "RROPM
   }
   function compactText(x) { return x.replace(/[\s\-_\u2010-\u2015]/g, ''); }
 
-  function variantsOf(x) {
-    var base = normText(x);
-    var out = [base];
-    var e = expandContractions(base);
-    var list = [base, e, compactText(base), compactText(e)];
-    for (var i = 0; i < list.length; i++) {
-      if (out.indexOf(list[i]) === -1) { out.push(list[i]); }
-    }
-    return out;
-  }
+  /* variantsOf — 서버로 이동 */
 
-  function acceptedList(q) {
-    var list = [];
-    var raw = [q.answer];
-    if (q.accept && q.accept.length) { raw = raw.concat(q.accept); }
-    for (var i = 0; i < raw.length; i++) {
-      if (raw[i] == null || raw[i] === '') { continue; }
-      var vs = variantsOf(raw[i]);
-      for (var j = 0; j < vs.length; j++) {
-        if (list.indexOf(vs[j]) === -1) { list.push(vs[j]); }
-      }
-    }
-    return list;
-  }
+  /* acceptedList — 서버로 이동 */
 
   /* 게임형(사다리·선택형 등)은 보기 키를 그대로 비교한다 */
   var KEY_TYPES = { ladder: 1, choice: 1, ox: 1, match: 1 };
 
-  function isCorrect(q, raw) {
-    if (raw == null || raw === '') { return false; }
-    if (KEY_TYPES[q.type]) { return String(raw) === String(q.answer); }
-    var given = variantsOf(raw);
-    var accepted = acceptedList(q);
-    for (var i = 0; i < given.length; i++) {
-      if (accepted.indexOf(given[i]) !== -1) { return true; }
-    }
-    return false;
-  }
+  /* isCorrect — 서버로 이동 */
 
   /* 사용자가 쓴 답을 사람이 읽는 형태로 */
   function answerText(q, raw) {
@@ -1263,25 +1766,9 @@ window.QuizPuzzles = {"wordsearch": {"size": 12, "rows": ["CCTAPIRSHGWP", "RROPM
   }
 
   /* ------------------------------------------------------------- 채점 */
-  function gradeOne(q, answers) {
-    var raw = answers[String(q.id)];
-    return { id: q.id, correct: isCorrect(q, raw), given: (raw == null ? '' : String(raw)) };
-  }
+  /* gradeOne — 서버로 이동 */
 
-  function gradeAll(questions, answers, pointsPer) {
-    var per = pointsPer || 2;
-    var rows = [], correct = 0;
-    for (var i = 0; i < questions.length; i++) {
-      var r = gradeOne(questions[i], answers || {});
-      if (r.correct) { correct++; }
-      rows.push(r);
-    }
-    return {
-      rows: rows, correct: correct, total: questions.length,
-      wrong: rows.filter(function (r) { return !r.correct; }).map(function (r) { return r.id; }),
-      score: correct * per, maxScore: questions.length * per
-    };
-  }
+  /* gradeAll — 서버로 이동 */
 
   function answeredCount(questions, answers) {
     var n = 0;
@@ -1297,118 +1784,18 @@ window.QuizPuzzles = {"wordsearch": {"size": 12, "rows": ["CCTAPIRSHGWP", "RROPM
   }
 
   /* ------------------------------------------------------------- 등수 */
-  function entryFromUser(u) {
-    var p = parseStudentId(u.id);
-    var has2 = (u.score2 != null && u.score2 !== '');
-    return {
-      id: u.id, classKey: p.classKey, className: p.className, num: p.num,
-      score: u.score || 0, correct: u.correct || 0, total: u.total || 50,
-      elapsedMs: u.elapsedMs || 0, submittedAt: u.submittedAt || 0,
-      attempts: u.attempts || 0, wrong: (u.wrong || []).slice(0), seed: !!u.seed,
-      /* 2차(틀린 문제 다시 풀기) 기록 — 없으면 null */
-      score2: has2 ? Number(u.score2) : null,
-      correct2: has2 ? (Number(u.correct2) || 0) : null,
-      wrong2: has2 ? (u.wrong2 || []).slice(0) : null
-    };
-  }
+  /* entryFromUser — 서버로 이동 */
 
-  function compareEntries(a, b) {
-    if (b.score !== a.score) { return b.score - a.score; }
-    if (a.elapsedMs !== b.elapsedMs) { return a.elapsedMs - b.elapsedMs; }
-    return a.submittedAt - b.submittedAt;
-  }
+  /* compareEntries — 서버로 이동 */
 
-  function rankEntries(entries) {
-    var sorted = entries.slice().sort(compareEntries);
-    var out = [], lastScore = null, lastRank = 0;
-    for (var i = 0; i < sorted.length; i++) {
-      var e = sorted[i];
-      var rank = (lastScore !== null && e.score === lastScore) ? lastRank : i + 1;
-      lastScore = e.score; lastRank = rank;
-      e.rank = rank;
-      out.push(e);
-    }
-    return out;
-  }
+  /* rankEntries — 서버로 이동 */
 
   /* 학생 화면: 오직 자기 반(classKey=앞 두 자리)만 */
-  function classEntries(db, studentId) {
-    var p = parseStudentId(studentId);
-    if (!p.ok) { return []; }
-    var rows = [];
-    var users = (db && db.users) || {};
-    Object.keys(users).forEach(function (key) {
-      var u = users[key];
-      if (!u || !u.submitted) { return; }
-      var q = parseStudentId(u.id);
-      if (q.ok && q.classKey === p.classKey) {
-        var e = entryFromUser(u);
-        e.isMe = (u.id === studentId);
-        rows.push(e);
-      }
-    });
-    var seeds = (db && db.seeds) || [];
-    seeds.forEach(function (s) {
-      var q = parseStudentId(s.id);
-      if (!q.ok || q.classKey !== p.classKey) { return; }
-      if (users[s.id]) { return; }               // 실제 응시 기록이 있으면 샘플은 숨긴다
-      var e = entryFromUser({
-        id: s.id, score: s.score, correct: s.correct, total: s.total || 50,
-        elapsedMs: s.elapsedMs, submittedAt: s.submittedAt, wrong: s.wrong, seed: true, attempts: 1
-      });
-      rows.push(e);
-    });
-    return rankEntries(rows);
-  }
+  /* classEntries — 서버로 이동 */
 
-  function classSummary(db) {
-    var map = {};
-    function push(e) {
-      var key = e.classKey;
-      if (!map[key]) { map[key] = { classKey: key, className: e.className, count: 0, sum: 0, best: 0, best2: null, entries: [] }; }
-      map[key].count++; map[key].sum += e.score;
-      if (e.score > map[key].best) { map[key].best = e.score; }
-      if (e.score2 != null && (map[key].best2 == null || e.score2 > map[key].best2)) { map[key].best2 = e.score2; }
-      map[key].entries.push(e);
-    }
-    var users = (db && db.users) || {};
-    Object.keys(users).forEach(function (k) {
-      var u = users[k];
-      if (u && u.submitted) { push(entryFromUser(u)); }
-    });
-    var seeds = (db && db.seeds) || [];
-    seeds.forEach(function (s) {
-      if (users[s.id]) { return; }
-      push(entryFromUser({
-        id: s.id, score: s.score, correct: s.correct, total: s.total || 50,
-        elapsedMs: s.elapsedMs, submittedAt: s.submittedAt, wrong: s.wrong, seed: true
-      }));
-    });
-    return Object.keys(map).sort().map(function (k) {
-      var c = map[k];
-      c.avg = c.count ? Math.round((c.sum / c.count) * 10) / 10 : 0;
-      c.entries = rankEntries(c.entries);
-      return c;
-    });
-  }
+  /* classSummary — 서버로 이동 */
 
-  function questionStats(db, questions) {
-    var users = (db && db.users) || {};
-    var stat = questions.map(function (q) { return { id: q.id, wrongCount: 0, seen: 0 }; });
-    Object.keys(users).forEach(function (k) {
-      var u = users[k];
-      if (!u || !u.submitted) { return; }
-      var wrong = u.wrong || [];
-      for (var i = 0; i < stat.length; i++) {
-        stat[i].seen++;
-        if (wrong.indexOf(stat[i].id) !== -1) { stat[i].wrongCount++; }
-      }
-    });
-    stat.forEach(function (s) {
-      s.rate = s.seen ? Math.round(((s.seen - s.wrongCount) / s.seen) * 1000) / 10 : 0;
-    });
-    return stat;
-  }
+  /* questionStats — 서버로 이동 */
 
   /* ------------------------------------------------------------- CSV */
   function csvCell(v) {
@@ -1417,42 +1804,7 @@ window.QuizPuzzles = {"wordsearch": {"size": 12, "rows": ["CCTAPIRSHGWP", "RROPM
     return s;
   }
 
-  function buildCSV(db, questions) {
-    var lines = [];
-    /* 1차 점수와 2차 점수를 따로 내보낸다 (2차를 안 본 학생은 빈 칸) */
-    lines.push(['학번', '학년', '반', '번호', '1차점수', '1차정답수', '2차점수', '2차정답수',
-      '1차틀린문항', '2차틀린문항', '소요시간(분)', '제출시각', '응시횟수', '구분'].join(','));
-    var users = (db && db.users) || {};
-    var seeds = (db && db.seeds) || [];
-    var rows = [];
-    Object.keys(users).forEach(function (k) {
-      var u = users[k];
-      if (!u || !u.submitted) { return; }
-      rows.push({ u: u, seed: false });
-    });
-    seeds.forEach(function (s) {
-      if (users[s.id]) { return; }
-      rows.push({ u: s, seed: true });
-    });
-    rows.sort(function (a, b) { return String(a.u.id).localeCompare(String(b.u.id)); });
-    rows.forEach(function (row) {
-      var u = row.u;
-      var p = parseStudentId(u.id);
-      var elapsed = u.elapsedMs ? Math.round(u.elapsedMs / 60000 * 10) / 10 : 0;
-      var when = u.submittedAt ? new Date(u.submittedAt) : null;
-      var stamp = when ? (when.getFullYear() + '-' + pad2(when.getMonth() + 1) + '-' + pad2(when.getDate()) +
-        ' ' + pad2(when.getHours()) + ':' + pad2(when.getMinutes())) : '';
-      var has2 = (u.score2 != null && u.score2 !== '');
-      lines.push([
-        u.id, p.ok ? p.grade : '', p.ok ? p.cls : '', p.ok ? p.num : '',
-        u.score || 0, u.correct || 0,
-        has2 ? u.score2 : '', has2 ? (u.correct2 || 0) : '',
-        (u.wrong || []).join(' '), has2 ? (u.wrong2 || []).join(' ') : '',
-        elapsed, stamp, u.attempts || 1, row.seed ? '샘플' : '학생'
-      ].map(csvCell).join(','));
-    });
-    return '\uFEFF' + lines.join('\r\n') + '\r\n';
-  }
+  /* buildCSV — 서버로 이동 */
 
   function pad2(n) { return (n < 10 ? '0' : '') + n; }
 
@@ -1843,27 +2195,16 @@ window.QuizPuzzles = {"wordsearch": {"size": 12, "rows": ["CCTAPIRSHGWP", "RROPM
   })();
 
   /* ------------------------------------------------------------- 내보내기 */
+  /* 채점·등수·집계는 서버(Code.gs)로 옮겨서 여기에는 없다. */
   var QuizCore = {
     trim: trim,
     parseStudentId: parseStudentId,
     sha256: SHA,
-    hashPassword: hashPassword,
-    makeSalt: makeSalt,
     normText: normText,
-    variantsOf: variantsOf,
-    acceptedList: acceptedList,
-    isCorrect: isCorrect,
     answerText: answerText,
-    gradeOne: gradeOne,
-    gradeAll: gradeAll,
     answeredCount: answeredCount,
-    classEntries: classEntries,
-    classSummary: classSummary,
-    questionStats: questionStats,
-    rankEntries: rankEntries,
-    buildCSV: buildCSV,
     QR: QR,
-    version: '1.0.0'
+    version: '2.0.0-server'
   };
 
   global.QuizCore = QuizCore;
@@ -1872,6 +2213,7 @@ window.QuizPuzzles = {"wordsearch": {"size": 12, "rows": ["CCTAPIRSHGWP", "RROPM
 
 </script>
 <script>
+
 /* ==========================================================================
    UI — 로그인 · 퀴즈 · 채점 · 등수 · 교사용 · QR
    ========================================================================== */
@@ -1887,189 +2229,232 @@ window.QuizPuzzles = {"wordsearch": {"size": 12, "rows": ["CCTAPIRSHGWP", "RROPM
   var SESS = META.storageKey + '_session';
 
   /* ======================================================================
-     공유(동기화) — 학생이 각자 폰으로 풀어도 교사용 화면에 모이게 하는 선택 기능
-     · 공유 주소가 없으면 아무 일도 하지 않는다 (기존과 똑같이 localStorage만)
-     · 주소는 ?sync=주소 → 이 기기 저장값 → META.syncUrl(기본값) 순서로 찾는다
-     · 기본값은 data.js 의 META.syncUrl / META.syncKey 에 심겨 있어, 예전 링크·QR로 들어와도 자동 연결된다.
+     서버 채점 · 인증
+     · 정답은 서버(Google Apps Script) 안에만 있고, 학생 화면에는 없다.
+     · 학생은 답안만 보내고 점수·등수·해설만 돌려받는다.
+     · 서버 주소는 META.syncUrl 한 곳에서 바꾼다 (교사용 ⚙️ 에서 임시 변경 가능)
      ====================================================================== */
   var QUIZ_ID = META.quizId || 'quiz';
-  var syncURL = '';
-  var syncKey = '';
-  var syncState = '';            /* '' | 'sending' | 'ok' | 'fail' */
-  var lastPayload = null;
-  var remote = { at: 0, tried: 0, rows: null, error: '', busy: false };
+  var apiState = '';            /* '' | 'sending' | 'ok' | 'fail' */
+  var apiUrlMemo = '';
 
   function queryParam(name) {
     var m = new RegExp('[?&]' + name + '=([^&#]*)').exec(String((window.location && window.location.href) || ''));
     return m ? decodeURIComponent(m[1].replace(/\+/g, ' ')) : '';
   }
-  function loadSyncConfig() {
-    /* 기본값(META.syncUrl / META.syncKey)이 심겨 있으면 ?sync= 없이 예전 링크·QR로 들어와도 자동 연결된다.
-       교사용 ⚙️ 공유 주소 설정에서 저장한 값이 있으면 그 값이 우선한다. */
-    var baked = String(META.syncUrl || '');
-    var bakedKey = String(META.syncKey || '');
-    var fromUrl = queryParam('sync');
-    try {
-      if (fromUrl) { localStorage.setItem(STORE + '_sync_url', fromUrl); }
-      syncURL = fromUrl || localStorage.getItem(STORE + '_sync_url') || baked;
-      syncKey = localStorage.getItem(STORE + '_sync_key') || bakedKey;
-    } catch (e) { syncURL = fromUrl || baked; syncKey = bakedKey; }
+
+  function apiUrl() {
+    if (apiUrlMemo) { return apiUrlMemo; }
+    var over = '';
+    try { over = localStorage.getItem(STORE + '_api') || ''; } catch (e) { over = ''; }
+    apiUrlMemo = String(over || META.syncUrl || '').replace(/\s+/g, '');
+    return apiUrlMemo;
   }
-  function saveSyncConfig(url, key) {
-    syncURL = String(url || '').replace(/\s+/g, '');
-    syncKey = String(key || '').replace(/\s+/g, '');
+  function setApiUrl(u) {
+    apiUrlMemo = String(u || '').replace(/\s+/g, '');
     try {
-      if (syncURL) { localStorage.setItem(STORE + '_sync_url', syncURL); }
-      else { localStorage.removeItem(STORE + '_sync_url'); }
-      if (syncKey) { localStorage.setItem(STORE + '_sync_key', syncKey); }
-      else { localStorage.removeItem(STORE + '_sync_key'); }
+      if (apiUrlMemo) { localStorage.setItem(STORE + '_api', apiUrlMemo); }
+      else { localStorage.removeItem(STORE + '_api'); }
     } catch (e) { }
   }
 
-  var jsonpSeq = 0;
-  function jsonpGet(url, finish) {
-    var name = '__quizSync' + (++jsonpSeq);
-    var s = document.createElement('script');
-    var done = false;
-    var timer = setTimeout(function () { cleanup(); if (!done) { done = true; finish('timeout'); } }, 9000);
-    function cleanup() {
-      clearTimeout(timer);
-      try { delete window[name]; } catch (e) { window[name] = undefined; }
-      if (s.parentNode) { s.parentNode.removeChild(s); }
+  /* 서버 호출 — POST text/plain(JSON). 앱스 스크립트 웹앱은 이 형식이면 CORS 프리플라이트가 없다. */
+  function apiCall(action, payload, cb) {
+    var url = apiUrl();
+    if (!url) { cb({ ok: false, error: 'nourl' }); return; }
+    var body = {};
+    for (var k in (payload || {})) {
+      if (Object.prototype.hasOwnProperty.call(payload, k)) { body[k] = payload[k]; }
     }
-    window[name] = function (data) { cleanup(); if (!done) { done = true; finish(null, data); } };
-    s.onerror = function () { cleanup(); if (!done) { done = true; finish('network'); } };
-    s.src = url + '&callback=' + name;
-    document.body.appendChild(s);
+    body.action = action;
+    body.quiz = QUIZ_ID;
+    var text;
+    try { text = JSON.stringify(body); } catch (e) { cb({ ok: false, error: 'json' }); return; }
+    if (typeof window.fetch !== 'function') { cb({ ok: false, error: 'network' }); return; }
+    apiState = 'sending';
+    paintSyncStatus();
+    var settled = false;
+    var timer = setTimeout(function () {
+      if (settled) { return; }
+      settled = true;
+      apiState = 'fail';
+      paintSyncStatus();
+      cb({ ok: false, error: 'timeout' });
+    }, 25000);
+    window.fetch(url, {
+      method: 'POST', mode: 'cors', cache: 'no-store', redirect: 'follow',
+      headers: { 'Content-Type': 'text/plain;charset=UTF-8' },
+      body: text
+    }).then(function (r) { return r.text(); }).then(function (t) {
+      if (settled) { return; }
+      settled = true;
+      clearTimeout(timer);
+      var data = null;
+      try { data = JSON.parse(t); } catch (e) { data = { ok: false, error: 'parse' }; }
+      if (!data || typeof data !== 'object') { data = { ok: false, error: 'parse' }; }
+      apiState = data.ok === false ? 'fail' : 'ok';
+      paintSyncStatus();
+      cb(data);
+    }).catch(function () {
+      if (settled) { return; }
+      settled = true;
+      clearTimeout(timer);
+      apiState = 'fail';
+      paintSyncStatus();
+      cb({ ok: false, error: 'network' });
+    });
   }
-  function syncGet(params, cb) {
-    if (!syncURL) { cb('nourl'); return; }
-    var url = syncURL + (syncURL.indexOf('?') === -1 ? '?' : '&') +
-      'action=list&quiz=' + encodeURIComponent(QUIZ_ID) +
-      '&key=' + encodeURIComponent(syncKey) + (params || '');
+
+  /* 서버 살아 있는지 확인 — doGet 은 {ok:true, service:'english-quiz-api'} 만 준다 */
+  function apiPing(url, cb) {
+    if (typeof window.fetch !== 'function') { cb('network'); return; }
     var done = false;
-    function finish(err, data) { if (done) { return; } done = true; cb(err, data); }
-    if (typeof window.fetch !== 'function') { jsonpGet(url, finish); return; }
-    var ctl = null, timer = null;
-    try { ctl = window.AbortController ? new window.AbortController() : null; } catch (e) { ctl = null; }
-    timer = setTimeout(function () {
-      try { if (ctl) { ctl.abort(); } } catch (e) { }
-      if (!done) { done = true; jsonpGet(url, cb); }
-    }, 7000);
-    window.fetch(url, { method: 'GET', cache: 'no-store', signal: ctl ? ctl.signal : undefined })
+    var timer = setTimeout(function () { if (!done) { done = true; cb('timeout'); } }, 12000);
+    window.fetch(url, { method: 'GET', cache: 'no-store', redirect: 'follow' })
       .then(function (r) { return r.text(); })
       .then(function (t) {
+        if (done) { return; }
+        done = true;
         clearTimeout(timer);
-        try { finish(null, JSON.parse(t)); } catch (e) { finish('parse'); }
-      })
-      .catch(function () { clearTimeout(timer); if (!done) { done = true; jsonpGet(url, cb); } });
-  }
-  function paintSyncStatus() {
-    var el = $('#sync-status');
-    if (!el) { return; }
-    if (!syncURL) { el.hidden = true; el.innerHTML = ''; return; }
-    el.hidden = false;
-    el.innerHTML = esc(syncStateText()) +
-      (syncState === 'fail' ? ' <button class="btn btn-ghost btn-sm" id="sync-retry">다시 보내기</button>' : '');
-    var b = $('#sync-retry');
-    if (b) {
-      b.addEventListener('click', function () {
-        if (lastPayload) { syncPost(lastPayload); }
-      });
-    }
-  }
-  function syncStateText() {
-    if (!syncURL) { return ''; }
-    if (syncState === 'sending') { return '☁️ 선생님 대시보드로 보내는 중…'; }
-    if (syncState === 'ok') { return '☁️ 선생님 대시보드로 전송 완료'; }
-    if (syncState === 'fail') { return '☁️ 전송이 안 됐어요. 기록은 이 기기에 저장돼 있어요.'; }
-    return '☁️ 제출하면 선생님 대시보드로 함께 전송돼요.';
-  }
-  function syncPost(rec) {
-    if (!syncURL) { return; }
-    lastPayload = rec;
-    syncState = 'sending';
-    paintSyncStatus();
-    var body;
-    try { body = JSON.stringify(rec); } catch (e) { syncState = 'fail'; paintSyncStatus(); return; }
-    if (typeof window.fetch !== 'function') { syncState = 'fail'; paintSyncStatus(); return; }
-    try {
-      window.fetch(syncURL, {
-        method: 'POST', mode: 'cors', cache: 'no-store', redirect: 'follow',
-        headers: { 'Content-Type': 'text/plain;charset=UTF-8' },
-        body: body
-      }).then(function (r) { return r.text(); }).then(function (t) {
-        var ok = true;
-        try { ok = JSON.parse(t).ok !== false; } catch (e) { }
-        syncState = ok ? 'ok' : 'fail';
-        paintSyncStatus();
+        var d = null;
+        try { d = JSON.parse(t); } catch (e) { d = null; }
+        cb(null, d);
       }).catch(function () {
-        syncState = 'fail';
-        paintSyncStatus();
+        if (done) { return; }
+        done = true;
+        clearTimeout(timer);
+        cb('network');
       });
-    } catch (e) { syncState = 'fail'; paintSyncStatus(); }
   }
-  function loadRemote(cb) {
-    if (!syncURL) { if (cb) { cb(); } return; }
-    if (remote.busy) { if (cb) { cb(); } return; }
-    remote.busy = true;
-    syncGet('', function (err, data) {
-      remote.busy = false;
-      remote.tried = Date.now();
-      if (!err && data && data.ok !== false && data.rows) {
-        remote.rows = data.rows; remote.at = Date.now(); remote.error = '';
-      } else if (!err && data && data.ok === false) {
-        remote.error = (data.error === 'key') ? '공유 키가 맞지 않아요' : '불러오지 못했어요';
-      } else {
-        remote.error = '연결하지 못했어요 (주소·키를 확인해 주세요)';
-      }
-      if (cb) { cb(); }
-    });
+
+  function apiErrorText(d) {
+    if (!d) { return '서버에 연결하지 못했어요.'; }
+    if (d.error === 'pw') { return '비밀번호가 맞지 않아요.'; }
+    if (d.error === 'id') { return '학번을 다시 확인해 주세요.'; }
+    if (d.error === 'quiz') { return '퀴즈를 찾지 못했어요. 선생님께 알려 주세요.'; }
+    if (d.error === 'nourl') { return '채점 서버 주소가 설정되지 않았어요.'; }
+    if (d.error === 'busy') { return '지금 접속이 많아요. 잠시 뒤 다시 해 주세요.'; }
+    if (d.error === 'no1') { return '1차 기록이 없어 2차 채점을 할 수 없어요.'; }
+    if (d.error === 'timeout' || d.error === 'network') { return '서버에 연결하지 못했어요. 잠시 뒤 다시 시도해 주세요.'; }
+    if (d.error === 'json' || d.error === 'parse') { return '서버 응답을 읽지 못했어요. 잠시 뒤 다시 시도해 주세요.'; }
+    return '처리하지 못했어요. 잠시 뒤 다시 시도해 주세요.';
   }
-  /* 화면에 보여 줄 DB = 이 기기 기록 + 공유 받은 기록(같은 학번은 좋은 점수 우선) */
-  function viewDB() {
-    if (!remote.rows || !remote.rows.length) { return db; }
-    var copy = { v: db.v, users: {}, seeds: db.seeds || [] };
-    Object.keys(db.users || {}).forEach(function (k) { copy.users[k] = db.users[k]; });
-    remote.rows.forEach(function (r) {
-      var id = String(r && r.id != null ? r.id : '');
-      if (!/^[1-9][1-9][0-9]{2}$/.test(id)) { return; }
-      var row = {
-        id: id, submitted: true, remote: true,
-        score: Number(r.score) || 0, correct: Number(r.correct) || 0, total: Number(r.total) || QS.length,
-        wrong: (r.wrong || []).map(function (x) { return Number(x); }),
-        elapsedMs: Number(r.elapsedMs) || 0, submittedAt: Number(r.submittedAt) || 0,
-        attempts: Number(r.attempts) || 1,
-        score2: (r.score2 == null || r.score2 === '') ? null : Number(r.score2),
-        correct2: (r.correct2 == null || r.correct2 === '') ? null : Number(r.correct2),
-        wrong2: (r.wrong2 || []).map(function (x) { return Number(x); })
-      };
-      var cur = copy.users[id];
-      if (!cur || !cur.submitted || !cur.answers) { copy.users[id] = row; return; }
-      /* 이 기기에 이미 있으면 점수가 좋은 쪽을 남긴다 */
-      if (row.score > (cur.score || 0) || (row.score === (cur.score || 0) && row.elapsedMs < (cur.elapsedMs || Infinity))) {
-        copy.users[id] = row;
-      }
-    });
-    return copy;
-  }
-  function syncSummaryText() {
-    if (!syncURL) { return '연결 안 됨'; }
-    if (remote.busy) { return '불러오는 중…'; }
-    if (remote.rows) { return '공유 기록 ' + remote.rows.length + '명 · ' + clockText(remote.at); }
-    return remote.error || '연결됨';
-  }
+
   function clockText(t) {
     if (!t) { return '아직 안 불러옴'; }
     var d = new Date(t);
     return pad2(d.getHours()) + ':' + pad2(d.getMinutes()) + ' 기준';
   }
-  function syncNoteHTML() {
-    if (!syncURL) {
-      return '학생이 각자 폰으로 풀어도 여기에 모이게 하려면 공유 주소를 넣어 주세요. (Google Apps Script 웹앱 · 무료)';
+
+  function paintSyncStatus() {
+    var el = $('#sync-status');
+    if (!el) { return; }
+    if (apiState === 'sending') {
+      el.hidden = false;
+      el.innerHTML = '☁️ 서버에서 채점하는 중…';
+      return;
     }
-    if (remote.error) { return '⚠️ ' + esc(remote.error); }
-    return '학생이 제출할 때마다 이 화면으로 함께 모여요. 학생용 QR에는 공유 주소가 자동으로 들어가요.';
+    el.hidden = true;
+    el.innerHTML = '';
+  }
+
+  function sessionHash() {
+    try { return localStorage.getItem(SESS + '_h') || ''; } catch (e) { return ''; }
+  }
+  function pwHashOf(id, pw) { return C.sha256('eq1|' + QUIZ_ID + '|' + id + '|' + pw); }
+
+  function freshUI() {
+    return {
+      cw: {}, ws: [], ladder: {}, match: [], spell: {}, guess: {},
+      tab: (D.SECTIONS[0] ? D.SECTIONS[0].key : 'crossword')
+    };
+  }
+
+  function classNameOf(key) {
+    var s = String(key || '');
+    return s.charAt(0) + '학년 ' + s.charAt(1) + '반';
+  }
+
+  /* 서버가 준 내 기록을 화면 상태로 옮긴다 */
+  function applyServerRecord(u, d) {
+    var per = META.pointsPer || 2;
+    if (d) { u.rankInfo = { rank: Number(d.rank) || 0, total: Number(d.totalInClass) || 0 }; }
+    var mine = d && d.mine;
+    if (!mine) { return; }
+    var wrong = (mine.wrongIds || []).map(Number);
+    var answers1 = mine.answers1 || {};
+    u.submitted = true;
+    u.score = Number(mine.score1) || 0;
+    u.correct = (mine.correct1 != null) ? Number(mine.correct1) : Math.round(u.score / per);
+    u.wrong = wrong.slice(0);
+    u.elapsedMs = Number(mine.elapsedMs) || 0;
+    u.submittedAt = Number(mine.submittedAt) || 0;
+    u.attempts = Number(mine.attempts) || 1;
+    var rows = QS.map(function (q) {
+      var v = answers1[String(q.id)];
+      if (v == null) { v = answers1[q.id]; }
+      return { id: q.id, correct: wrong.indexOf(q.id) === -1, given: (v == null ? '' : String(v)) };
+    });
+    u.lastResult = {
+      score: u.score, correct: u.correct, wrong: wrong.slice(0), rows: rows,
+      elapsedMs: u.elapsedMs, at: u.submittedAt, answers: answers1
+    };
+    var emptyLocal = !u.answers || !Object.keys(u.answers).length;
+    if (emptyLocal) {
+      u.answers = {};
+      for (var k in answers1) {
+        if (Object.prototype.hasOwnProperty.call(answers1, k)) { u.answers[k] = answers1[k]; }
+      }
+    }
+    if (mine.score2 != null && mine.score2 !== '') {
+      var wrong2 = (mine.wrongIds2 || []).map(Number);
+      u.score2 = Number(mine.score2) || 0;
+      u.correct2 = Math.round(u.score2 / per);
+      u.wrong2 = wrong2.slice(0);
+      u.lastResult2 = {
+        score: u.score2, correct: u.correct2, wrong: wrong2.slice(0), rows: [],
+        at: Date.now(), fixed: [], review: mine.review || {}
+      };
+      u.r2 = null;
+    }
+  }
+
+  /* 로그인 직후·새로고침 때 서버 기록과 이 기기 기록을 맞춘다 */
+  function refreshFromServer(silent) {
+    var u = user();
+    var h = sessionHash();
+    if (!u || !h) { return; }
+    apiCall('studentLogin', { id: u.id, pwHash: h }, function (d) {
+      if (!d || d.ok !== true) {
+        if (d && d.error === 'pw') {
+          toast('비밀번호 확인이 필요해요. 다시 로그인해 주세요.');
+          logout();
+          return;
+        }
+        if (!silent) { toast(apiErrorText(d)); }
+        return;
+      }
+      applyServerRecord(u, d);
+      saveNow();
+      if (u.submitted && $('#screen-result') && $('#screen-result').hidden) { showResult(); }
+      else if (!u.submitted && $('#screen-quiz') && !$('#screen-quiz').hidden) { renderQuizShell(); }
+    });
+  }
+
+  /* 서버에 닿지 못했을 때도 답안은 이 기기에 남긴다 */
+  function offlineUser(id, hash) {
+    var rec = db.users[id];
+    if (!rec) {
+      rec = {
+        id: id, createdAt: Date.now(), updatedAt: Date.now(), answers: {}, ui: freshUI(),
+        submitted: false, startedAt: Date.now(), score: 0, correct: 0, wrong: [], elapsedMs: 0, attempts: 0
+      };
+      db.users[id] = rec;
+    }
+    if (hash) { rec.pwHashClient = hash; }
+    rec.updatedAt = Date.now();
+    saveNow();
+    return rec;
   }
 
   var db = null;
@@ -2106,7 +2491,8 @@ window.QuizPuzzles = {"wordsearch": {"size": 12, "rows": ["CCTAPIRSHGWP", "RROPM
     if (!u.ui.match) { u.ui.match = []; }
     if (!u.ui.spell) { u.ui.spell = {}; }
     if (!u.ui.guess) { u.ui.guess = {}; }
-    if (!u.ui.tab) { u.ui.tab = 'crossword'; }
+    if (!u.ui.guess) { u.ui.guess = {}; }
+    if (!u.ui.tab) { u.ui.tab = (D.SECTIONS[0] ? D.SECTIONS[0].key : 'crossword'); }
     return u.ui;
   }
   function pad2(n) { return (n < 10 ? '0' : '') + n; }
@@ -2133,7 +2519,7 @@ window.QuizPuzzles = {"wordsearch": {"size": 12, "rows": ["CCTAPIRSHGWP", "RROPM
         if (parsed && parsed.users) { return parsed; }
       } catch (e) { /* 손상된 저장값은 새로 시작 */ }
     }
-    return { v: 1, users: {}, seeds: D.SEEDS.slice(0) };
+    return { v: 1, users: {}, seeds: [] };
   }
   function flushSave() {
     if (!db) { return; }
@@ -2158,17 +2544,18 @@ window.QuizPuzzles = {"wordsearch": {"size": 12, "rows": ["CCTAPIRSHGWP", "RROPM
 
   /* --------------------------------------------------------------- 로그인 */
   function boot() {
-    loadSyncConfig();
     db = loadDB();
-    if (!db.seeds) { db.seeds = D.SEEDS.slice(0); }
+    if (!db.seeds) { db.seeds = []; }
     try { sessionId = localStorage.getItem(SESS); } catch (e) { sessionId = null; }
     if (sessionId && !(db.users && db.users[sessionId])) { sessionId = null; }
     if (teacherMode()) {
       /* 교사용 전용 주소: 학생 자동 로그인은 건너뛰고 곧바로 교사 비밀번호 화면.
          학생 세션은 지우지 않아서 [← 학생 화면으로]로 돌아갈 수 있다. */
       openTeacherScreen();
-    } else if (sessionId) {
+    } else if (sessionId && sessionHash()) {
+      /* 이 기기에 로그인 흔적이 있으면 바로 퀴즈로 들어가고, 서버 기록은 뒤에서 맞춘다 */
       showQuiz();
+      refreshFromServer(true);
     } else {
       showLogin('id');
     }
@@ -2180,7 +2567,7 @@ window.QuizPuzzles = {"wordsearch": {"size": 12, "rows": ["CCTAPIRSHGWP", "RROPM
       db = loadDB();
       sessionId = (keep && db.users && db.users[keep]) ? keep : null;
       var t = $('#screen-teacher');
-      if (t && !t.hidden) { renderTeacherPanels($('#teacher-body')); }
+      if (t && !t.hidden) { loadTeacherList(function () { renderTeacherPanels($('#teacher-body')); }); }
     });
     document.addEventListener('visibilitychange', function () {
       if (document.visibilityState === 'hidden') { flushSave(); }
@@ -2255,7 +2642,7 @@ window.QuizPuzzles = {"wordsearch": {"size": 12, "rows": ["CCTAPIRSHGWP", "RROPM
     }
 
     return hero + '<div class="card login-card">' + body + '</div>' +
-      '<p class="login-foot">🔒 비밀번호는 원문 대신 암호화된 값으로 이 기기에만 저장돼요.<br>' +
+      '<p class="login-foot">🔒 비밀번호는 원문 대신 암호화된 값(해시)으로만 저장되고, 확인은 선생님 서버에서 해요.<br>' +
       '같은 기기에서 다시 들어오면 답안이 자동으로 이어집니다.</p>';
   }
 
@@ -2283,8 +2670,12 @@ window.QuizPuzzles = {"wordsearch": {"size": 12, "rows": ["CCTAPIRSHGWP", "RROPM
       });
     }
     var back = $('#login-back');
-    if (back) {
-      back.addEventListener('click', function () { showLogin('id'); });
+    if (back) { back.addEventListener('click', function () { showLogin('id'); }); }
+    var forgot = $('#login-forgot');
+    if (forgot) {
+      forgot.addEventListener('click', function () {
+        showLogin('new', { id: o.id, label: o.label, note: '새 비밀번호를 만들 수 있어요. 이미 등록된 번호면 전에 만든 비밀번호를 입력해 주세요.' });
+      });
     }
     if (!form) { return; }
 
@@ -2299,11 +2690,8 @@ window.QuizPuzzles = {"wordsearch": {"size": 12, "rows": ["CCTAPIRSHGWP", "RROPM
           return;
         }
         var rec = db.users[p.raw];
-        if (rec && rec.pwHash) {
-          showLogin('pw', { id: p.raw, label: p.label });
-        } else {
-          showLogin('new', { id: p.raw, label: p.label });
-        }
+        if (rec && rec.pwHashClient) { showLogin('pw', { id: p.raw, label: p.label }); }
+        else { showLogin('new', { id: p.raw, label: p.label }); }
         return;
       }
       var pw = $('#pw1').value;
@@ -2313,39 +2701,55 @@ window.QuizPuzzles = {"wordsearch": {"size": 12, "rows": ["CCTAPIRSHGWP", "RROPM
         if (pw.length < 4) { msg.className = 'id-preview bad'; msg.textContent = '⚠️ 비밀번호는 4자 이상으로 만들어 주세요.'; return; }
         if (/\s/.test(pw)) { msg.className = 'id-preview bad'; msg.textContent = '⚠️ 비밀번호에는 띄어쓰기를 쓸 수 없어요.'; return; }
         if (pw !== pw2) { msg.className = 'id-preview bad'; msg.textContent = '⚠️ 두 비밀번호가 달라요. 다시 확인해 주세요.'; return; }
-        var salt = C.makeSalt(o.id);
-        var existing = db.users[o.id];
-        if (existing) {
-          /* 교사가 비밀번호를 초기화한 학생: 답안은 그대로 두고 비밀번호만 새로 만든다 */
-          existing.salt = salt;
-          existing.pwHash = C.hashPassword(salt, pw);
-          existing.updatedAt = Date.now();
-        } else {
-          db.users[o.id] = {
-            id: o.id, salt: salt, pwHash: C.hashPassword(salt, pw),
-            createdAt: Date.now(), updatedAt: Date.now(),
-            answers: {}, ui: { cw: {}, ws: [], ladder: {}, match: [], spell: {}, guess: {}, tab: 'crossword' },
-            submitted: false, startedAt: Date.now(),
-            score: 0, correct: 0, wrong: [], elapsedMs: 0, attempts: 0
-          };
-        }
-        saveNow();
-        loginAs(o.id);
-        return;
       }
-      var rec3 = db.users[o.id];
-      if (!rec3 || C.hashPassword(rec3.salt, pw) !== rec3.pwHash) {
-        msg.className = 'id-preview bad';
-        msg.textContent = '⚠️ 비밀번호가 맞지 않아요. 다시 입력해 주세요.';
-        return;
-      }
-      loginAs(o.id);
+      doLogin(o.id, pw, step, msg);
     });
   }
 
-  function loginAs(id) {
+  /* 서버에 학번·비번 해시를 보내 확인하고, 통과하면 서버 기록을 받아 온다 */
+  function doLogin(id, pw, step, msg) {
+    var btn = $('#login-form button[type=submit]');
+    var hash = pwHashOf(id, pw);
+    if (btn) { btn.disabled = true; btn.textContent = '확인 중…'; }
+    if (msg) { msg.className = 'id-preview'; msg.textContent = '☁️ 서버에서 확인하는 중…'; }
+    apiCall('studentLogin', { id: id, pwHash: hash }, function (d) {
+      if (btn) {
+        btn.disabled = false;
+        btn.textContent = (step === 'new') ? '비밀번호 만들고 시작' : '이어서 풀기';
+      }
+      if (d && d.ok === true) {
+        var rec = offlineUser(id, hash);
+        applyServerRecord(rec, d);
+        saveNow();
+        loginAs(id, hash);
+        if (rec.submitted) { showResult(); }
+        return;
+      }
+      if (d && d.error === 'pw') {
+        if (step === 'new') {
+          showLogin('pw', { id: id, label: C.parseStudentId(id).label, note: '이미 등록된 학번이에요. 전에 만든 비밀번호를 입력해 주세요.' });
+          return;
+        }
+        if (msg) { msg.className = 'id-preview bad'; msg.textContent = '⚠️ 비밀번호가 맞지 않아요. 다시 입력해 주세요.'; }
+        return;
+      }
+      if (d && (d.error === 'network' || d.error === 'timeout' || d.error === 'nourl' || d.error === 'busy')) {
+        var rec2 = db.users[id];
+        if ((rec2 && rec2.pwHashClient === hash) || step === 'new') {
+          offlineUser(id, hash);
+          loginAs(id, hash);
+          toast('서버에 연결하지 못했어요. 답안은 이 기기에 저장되고, 제출할 때 다시 시도해요.');
+          return;
+        }
+      }
+      if (msg) { msg.className = 'id-preview bad'; msg.textContent = '⚠️ ' + apiErrorText(d); }
+    });
+  }
+
+  function loginAs(id, hash) {
     sessionId = id;
     try { localStorage.setItem(SESS, id); } catch (e) { }
+    try { if (hash) { localStorage.setItem(SESS + '_h', hash); } } catch (e) { }
     var rec = db.users[id];
     var n = rec ? C.answeredCount(QS, rec.answers || {}) : 0;
     showQuiz();
@@ -2357,6 +2761,8 @@ window.QuizPuzzles = {"wordsearch": {"size": 12, "rows": ["CCTAPIRSHGWP", "RROPM
     flushSave();
     sessionId = null;
     try { localStorage.removeItem(SESS); } catch (e) { }
+    try { localStorage.removeItem(SESS + '_h'); } catch (e) { }
+    apiState = '';
     showLogin('id');
   }
 
@@ -2385,9 +2791,9 @@ window.QuizPuzzles = {"wordsearch": {"size": 12, "rows": ["CCTAPIRSHGWP", "RROPM
     $('#screen-quiz').innerHTML =
       '<div class="quiz-head">' +
       '<div class="student-bar">' +
-      '<div class="student-avatar">🐻</div>' +
+      '<div class="student-avatar">' + (META.emoji || '📝') + '</div>' +
       '<div class="student-meta"><b>' + esc(p.label) + '</b>' +
-      '<span>' + esc(META.book) + ' · Lesson 8 Time Travel 어휘</span></div>' +
+      '<span>' + esc(META.book) + ' · ' + esc(META.subtitle || '') + '</span></div>' +
       '<span class="save-dot" id="save-dot">저장됨 ✓</span>' +
       '</div>' +
       '<div class="progress-row"><div class="progress-line"><span>진행률</span>' +
@@ -2399,19 +2805,19 @@ window.QuizPuzzles = {"wordsearch": {"size": 12, "rows": ["CCTAPIRSHGWP", "RROPM
       '<div class="submit-bar">' +
       '<button class="btn btn-forest btn-block submit-main" id="btn-submit">' + (u.lastResult ? '🔁 다시 채점하기' : '✅ 제출하고 채점하기') + '</button>' +
       (u.lastResult ? '<button class="btn btn-ghost btn-block" id="btn-result">📊 내 결과 보기</button>' : '') +
-      '<p class="submit-note">답안은 입력하는 즉시 이 기기에 저장돼요.<br>창을 닫거나 새로고침해도 학번+비밀번호로 다시 들어오면 그대로 이어집니다.</p>' +
+      '<p class="submit-note">답안은 입력하는 즉시 이 기기에 저장돼요.<br>창을 닫아도 학번+비밀번호로 다시 들어오면 그대로 이어지고, 채점은 선생님 서버에서 해요.</p>' +
       '<button class="btn btn-ghost btn-sm" id="btn-logout-quiz" style="justify-self:center">🚪 다른 학번으로 로그인</button>' +
       '</div>' +
       '<div class="foot">' +
-      '<h4>📌 저장 · 배포 안내</h4>' +
-      '<p>이 퀴즈는 <b>GitHub Pages</b>(kyonakyona.github.io/english-quiz-18)에 배포된 단일 HTML 파일이에요. 답안과 점수는 지금 쓰는 <b>이 기기의 브라우저(localStorage)</b>에 저장돼요.</p>' +
-      (syncURL ? '<p>제출하면 <b>선생님 대시보드</b>로도 함께 전송돼요.</p>' : '') +
-      '<p>같은 학번+비밀번호로 다시 들어오면 <b>답안이 그대로 복원</b>되고, 반별 등수는 이 기기에 쌓인 기록으로 계산돼요. 다른 기기에서 풀면 그 기기 기록으로 따로 쌓여요.</p>' +
+      '<h4>📌 저장 · 채점 안내</h4>' +
+      '<p>이 퀴즈는 <b>GitHub Pages</b>에 배포된 단일 HTML 파일이에요. 답안은 지금 쓰는 <b>이 기기의 브라우저(localStorage)</b>에 저장돼요.</p>' +
+      '<p>제출하면 <b>선생님 서버</b>가 채점해서 점수·등수·2차 점수를 돌려줘요. 정답과 해설은 학생 화면에 없고, 2차 풀이를 마치면 서버가 내려줘요.</p>' +
+      '<p>같은 학번+비밀번호로 다시 들어오면 <b>답안이 그대로 복원</b>되고, 등수는 <b>우리 반</b> 기록으로 계산돼요.</p>' +
       '<p>위쪽 <b>📱 QR</b> 버튼을 누르면 이 퀴즈의 <b>학생용 QR</b>과 링크가 바로 만들어져요.</p>' +
       '</div>';
 
     renderTabs();
-    renderSection(ui.tab || 'crossword');
+    renderSection(ui.tab || (D.SECTIONS[0] ? D.SECTIONS[0].key : 'crossword'));
     $('#btn-submit').addEventListener('click', submitQuiz);
     var resBtn = $('#btn-result');
     if (resBtn) { resBtn.addEventListener('click', showResult); }
@@ -2809,10 +3215,8 @@ window.QuizPuzzles = {"wordsearch": {"size": 12, "rows": ["CCTAPIRSHGWP", "RROPM
     var left = qs.map(function (q) {
       var picked = ui.ladder[q.id];
       var cls = 'ladder-item left';
-      if (picked) {
-        cls += ' locked';
-        cls += (picked === q.answer) ? ' correct' : ' wrong';
-      } else if (ladderSel === q.id) { cls += ' sel'; }
+      if (picked) { cls += ' locked'; }
+      else if (ladderSel === q.id) { cls += ' sel'; }
       return '<button class="' + cls + '" data-ladder-left="' + q.id + '"><span class="lk">' + q.no + '</span>' +
         '<span>' + esc(q.left) + '</span></button>';
     }).join('');
@@ -2834,7 +3238,7 @@ window.QuizPuzzles = {"wordsearch": {"size": 12, "rows": ["CCTAPIRSHGWP", "RROPM
       '<div class="ladder-col">' + right + '</div>' +
       '</div>' +
       caseNote(qs[0]) +
-      '<p class="ladder-hint">왼쪽 표현을 누른 뒤 → 오른쪽 뜻을 누르면 사다리가 이어져요.</p>' +
+      '<p class="ladder-hint">왼쪽 표현을 누른 뒤 → 오른쪽 뜻을 누르면 사다리가 이어져요. 맞았는지는 제출할 때 채점해요.</p>' +
       '</div>';
   }
 
@@ -2869,29 +3273,26 @@ window.QuizPuzzles = {"wordsearch": {"size": 12, "rows": ["CCTAPIRSHGWP", "RROPM
         D.ladder.forEach(function (x) { if (ui.ladder[x.id] === key) { used = true; } });
         if (used) { toast('이미 다른 문제에 연결한 보기예요'); return; }
         var qid = ladderSel;
-        var q = byId[qid];
         ui.ladder[qid] = key;
-        var ok = (key === q.answer);
         answers()[qid] = key;
-        drawLadderLine(qid, key, ok);
+        drawLadderLine(qid, key, null);
         ladderSel = null;
         var leftBtn = $('#section [data-ladder-left="' + qid + '"]');
         if (leftBtn) {
           leftBtn.classList.remove('sel');
           leftBtn.classList.add('locked');
-          leftBtn.classList.add(ok ? 'correct' : 'wrong');
         }
         btn.classList.add('locked');
         saveSoon();
         updateProgress();
         renderTabs();
-        toast(ok ? '⭕ 정답! 사다리가 이어졌어요' : '❌ 아쉬워요. 다음 문제로 가요');
+        toast('연결했어요 · 맞았는지는 제출할 때 채점해요');
       });
     });
     /* 저장된 연결 복원 */
     D.ladder.forEach(function (q) {
       var k = ui.ladder[q.id];
-      if (k) { drawLadderLine(q.id, k, k === q.answer); }
+      if (k) { drawLadderLine(q.id, k, null); }
     });
   }
 
@@ -2912,7 +3313,7 @@ window.QuizPuzzles = {"wordsearch": {"size": 12, "rows": ["CCTAPIRSHGWP", "RROPM
     var path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
     path.setAttribute('d', d);
     path.setAttribute('fill', 'none');
-    path.setAttribute('stroke', ok ? '#2f6b57' : '#d96a7a');
+    path.setAttribute('stroke', '#a8751c');
     path.setAttribute('stroke-width', '4');
     path.setAttribute('stroke-linecap', 'round');
     path.setAttribute('stroke-linejoin', 'round');
@@ -2946,7 +3347,7 @@ window.QuizPuzzles = {"wordsearch": {"size": 12, "rows": ["CCTAPIRSHGWP", "RROPM
         '<div class="qbody">' + promptHTML(q) + '</div>' +
         '<div class="blank-line">' +
         (q.before ? '<span>' + esc(q.before) + '</span>' : '') +
-        '<input class="blank-input" data-blank="' + q.id + '" type="text" autocomplete="off" spellcheck="false" value="' + esc(a[q.id] || '') + '" placeholder="정답 입력" style="width:' + Math.max(92, (q.answer.length + 3) * 12) + 'px">' +
+        '<input class="blank-input" data-blank="' + q.id + '" type="text" autocomplete="off" spellcheck="false" value="' + esc(a[q.id] || '') + '" placeholder="정답 입력" style="width:' + Math.max(92, (q.len + 3) * 12) + 'px">' +
         (q.after ? '<span>' + esc(q.after) + '</span>' : '') +
         '</div>' +
         (q.hint ? '<div class="qclue-ko">💡 ' + esc(q.hint) + '</div>' : '') +
@@ -3002,9 +3403,21 @@ window.QuizPuzzles = {"wordsearch": {"size": 12, "rows": ["CCTAPIRSHGWP", "RROPM
       spellHTML() + '</div>';
   }
 
+  function wwHTML() {
+    var a = answers();
+    return D.blanks.filter(function (q) { return q.ww; }).map(function (q) {
+      return '<div class="qcard' + (isAnswered(q) ? ' answered' : '') + '" id="blank-' + q.id + '">' +
+        '<div class="qhead"><span class="qno">' + q.id + '</span><span class="qtag b">' + esc(q.tag || '영영풀이') + '</span><span class="qpoint">2점</span></div>' +
+        '<div class="qbody">' + promptHTML(q) + '</div>' +
+        '<div class="blank-line"><input class="blank-input" data-blank="' + q.id + '" type="text" autocomplete="off" spellcheck="false" value="' + esc(a[q.id] || '') + '" placeholder="정답 입력" style="width:' + Math.max(120, (q.len + 3) * 12) + 'px"></div>' +
+        (q.hint ? '<div class="qclue-ko">' + esc(q.hint) + '</div>' : '') +
+        caseNote(q) + '</div>';
+    }).join('');
+  }
+
   function mini2HTML() {
-    return '<div class="qcard"><div class="qhead"><span class="qno">🕵️</span><span class="qtag b">영영풀이 글자 추리 · 41~44</span><span class="qpoint">총 8점</span></div>' +
-      guessHTML() + caseNote({ caseNote: CASE_GUESS }) + '</div>' +
+    return '<div class="qcard"><div class="qhead"><span class="qno">🕵️</span><span class="qtag b">영영풀이 보고 단어 쓰기 · 41~44</span><span class="qpoint">총 8점</span></div>' +
+      wwHTML() + '</div>' +
       '<div class="qcard"><div class="qhead"><span class="qno">⭕</span><span class="qtag">OX 퀴즈 · 45~47</span><span class="qpoint">총 6점</span></div>' +
       oxHTML() + '</div>' +
       '<div class="qcard"><div class="qhead"><span class="qno">📚</span><span class="qtag g">영영풀이 고르기 · 48~50</span><span class="qpoint">총 6점</span></div>' +
@@ -3086,7 +3499,7 @@ window.QuizPuzzles = {"wordsearch": {"size": 12, "rows": ["CCTAPIRSHGWP", "RROPM
     return D.spellQs.map(function (q, qi) {
       var picked = ui.spell[q.id] || [];
       var slots = '';
-      for (var i = 0; i < q.word.length; i++) {
+      for (var i = 0; i < q.len; i++) {
         var ch = picked[i] != null ? q.scrambled.charAt(picked[i]) : '';
         slots += '<span class="spell-slot' + (ch ? ' on' : '') + '">' + esc(ch) + '</span>';
       }
@@ -3094,11 +3507,11 @@ window.QuizPuzzles = {"wordsearch": {"size": 12, "rows": ["CCTAPIRSHGWP", "RROPM
       for (var j = 0; j < q.scrambled.length; j++) {
         blocks += '<button class="spell-block' + (picked.indexOf(j) !== -1 ? ' used' : '') + '" data-spell="' + q.id + '" data-idx="' + j + '">' + esc(q.scrambled.charAt(j)) + '</button>';
       }
-      var done = (a[q.id] || '') === q.word;
+      var done = String(a[q.id] || '').length >= q.len;
       return '<div class="qcard' + (done ? ' answered' : '') + '" id="spell-' + q.id + '" style="border:0;box-shadow:none;padding:0 0 14px">' +
         '<div class="qhead"><span class="qno">' + q.id + '</span><span class="qtag b">철자 블록</span><span class="qpoint">2점</span></div>' +
         '<div class="qbody">' + esc(q.meaning) + ' — 이 뜻에 해당하는 단어를 블록으로 만들어 보세요.' +
-        '<div class="qclue-ko">💡 ' + q.word.length + '글자</div></div>' +
+        '<div class="qclue-ko">💡 ' + q.len + '글자</div></div>' +
         '<div class="spell-slots" data-spell-slots="' + q.id + '">' + slots + '</div>' +
         '<div class="spell-blocks">' + blocks + '</div>' +
         '<div style="text-align:center;margin-top:8px"><button class="btn btn-ghost btn-sm" data-spell-reset="' + q.id + '">⌫ 지우기</button></div>' +
@@ -3116,7 +3529,7 @@ window.QuizPuzzles = {"wordsearch": {"size": 12, "rows": ["CCTAPIRSHGWP", "RROPM
         var q = byId[qid];
         var picked = (ui.spell[qid] || []).slice(0);
         if (picked.indexOf(idx) !== -1) { return; }
-        if (picked.length >= q.word.length) { return; }
+        if (picked.length >= q.len) { return; }
         picked.push(idx);
         ui.spell[qid] = picked;
         applySpell(qid);
@@ -3151,22 +3564,26 @@ window.QuizPuzzles = {"wordsearch": {"size": 12, "rows": ["CCTAPIRSHGWP", "RROPM
     picked.forEach(function (i) { word += q.scrambled.charAt(i); });
     word = word.toLowerCase();
     answers()[qid] = word;
+    var done = picked.length >= q.len;
     var host = $('#spell-' + qid);
     if (host) {
       var slots = $$('.spell-slot', host);
-      for (var i = 0; i < q.word.length; i++) {
+      for (var i = 0; i < q.len; i++) {
         var ch = picked[i] != null ? q.scrambled.charAt(picked[i]) : '';
-        slots[i].textContent = ch;
-        slots[i].classList.toggle('on', !!ch);
+        if (slots[i]) {
+          slots[i].textContent = ch;
+          slots[i].classList.toggle('on', !!ch);
+        }
       }
       $$('.spell-block', host).forEach(function (b) {
         b.classList.toggle('used', picked.indexOf(Number(b.getAttribute('data-idx'))) !== -1);
       });
-      var done = word === String(q.word).toLowerCase();
       host.classList.toggle('answered', done);
     }
-    if (done) { toast('🎉 ' + q.word.toUpperCase() + ' 정답!'); }
-    saveSoon(); updateProgress(); renderTabs();
+    if (done) { toast('다 채웠어요 · 채점은 제출할 때 해요'); }
+    saveSoon();
+    updateProgress();
+    renderTabs();
   }
 
   function guessHTML() {
@@ -3176,7 +3593,7 @@ window.QuizPuzzles = {"wordsearch": {"size": 12, "rows": ["CCTAPIRSHGWP", "RROPM
       var st = ui.guess[q.id] || { found: [], wrong: [] };
       var done = String(answers()[q.id] || '').toUpperCase() === q.word;
       var slots = '';
-      for (var i = 0; i < q.word.length; i++) {
+      for (var i = 0; i < q.len; i++) {
         var ch = q.word.charAt(i);
         var show = done || st.found.indexOf(ch) !== -1;
         slots += '<span class="guess-slot' + (show ? ' on' : '') + '">' + (show ? esc(ch) : '') + '</span>';
@@ -3190,7 +3607,7 @@ window.QuizPuzzles = {"wordsearch": {"size": 12, "rows": ["CCTAPIRSHGWP", "RROPM
       var lives = 8 - st.wrong.length;
       return '<div class="guess-item' + (done ? ' answered' : '') + '" id="guess-' + q.id + '">' +
         '<div class="qhead"><span class="qno">' + q.id + '</span><span class="qtag b">글자 추리</span><span class="qpoint">2점</span></div>' +
-        '<div class="qbody">' + esc(q.clue) + '<div class="qclue-ko">💡 ' + esc(q.clueKo) + ' · ' + q.word.length + '글자</div></div>' +
+        '<div class="qbody">' + esc(q.clue) + '<div class="qclue-ko">💡 ' + esc(q.clueKo) + ' · ' + q.len + '글자</div></div>' +
         '<div class="guess-slots" data-guess-slots="' + q.id + '">' + slots + '</div>' +
         '<div class="guess-keys">' + keys + '</div>' +
         '<div class="guess-foot"><span class="lives' + (lives <= 2 ? ' low' : '') + '">' +
@@ -3213,7 +3630,7 @@ window.QuizPuzzles = {"wordsearch": {"size": 12, "rows": ["CCTAPIRSHGWP", "RROPM
         if (q.word.indexOf(letter) !== -1) {
           st.found.push(letter);
           var all = true;
-          for (var i = 0; i < q.word.length; i++) {
+          for (var i = 0; i < q.len; i++) {
             if (st.found.indexOf(q.word.charAt(i)) === -1) { all = false; }
           }
           if (all) {
@@ -3254,7 +3671,7 @@ window.QuizPuzzles = {"wordsearch": {"size": 12, "rows": ["CCTAPIRSHGWP", "RROPM
     var host = $('#guess-' + qid);
     if (!host) { return; }
     var slots = $$('.guess-slot', host);
-    for (var i = 0; i < q.word.length; i++) {
+    for (var i = 0; i < q.len; i++) {
       var ch = q.word.charAt(i);
       var show = done || st.found.indexOf(ch) !== -1;
       if (slots[i]) {
@@ -3342,7 +3759,7 @@ window.QuizPuzzles = {"wordsearch": {"size": 12, "rows": ["CCTAPIRSHGWP", "RROPM
     else if (key === 'ladder') { bindLadder(); }
     else if (key === 'blank') { bindBlanks(); }
     else if (key === 'mini1') { bindMatch(); bindSpell(); }
-    else { bindGuess(); bindOX(); bindChoice(); }
+    else { bindBlanks(); bindOX(); bindChoice(); }
   }
 
   /* --------------------------------------------------------------- 진행률 */
@@ -3351,7 +3768,7 @@ window.QuizPuzzles = {"wordsearch": {"size": 12, "rows": ["CCTAPIRSHGWP", "RROPM
     var v = answers()[q.id];
     if (v == null || v === '') { return false; }
     if (q.type === 'crossword') { return String(v).indexOf('·') === -1; }
-    if (q.type === 'spell') { return String(v).length === q.word.length; }
+    if (q.type === 'spell') { return String(v).length >= q.len; }
     return true;
   }
   function countAnswered() {
@@ -3431,11 +3848,11 @@ window.QuizPuzzles = {"wordsearch": {"size": 12, "rows": ["CCTAPIRSHGWP", "RROPM
       body = '<div class="qbody">' + esc(q.meaning) + '<div class="qclue-ko">💡 이 뜻에 해당하는 단어를 고르세요</div></div>';
     } else if (q.type === 'spell') {
       body = '<div class="qbody">' + esc(q.meaning) +
-        '<div class="qclue-ko">💡 ' + q.word.length + '글자 · 섞인 글자: ' + esc(String(q.scrambled).toUpperCase().split('').join(' ')) + '</div></div>';
+        '<div class="qclue-ko">💡 ' + q.len + '글자 · 섞인 글자: ' + esc(String(q.scrambled).toUpperCase().split('').join(' ')) + '</div></div>';
       control = r2Input(q, cur);
     } else if (q.type === 'guess') {
       body = '<div class="qbody">' + esc(q.clue) +
-        '<div class="qclue-ko">💡 ' + esc(q.clueKo) + ' · ' + q.word.length + '글자</div></div>';
+        '<div class="qclue-ko">💡 ' + esc(q.clueKo) + ' · ' + q.len + '글자</div></div>';
       control = r2Input(q, cur);
     } else if (q.type === 'ox') {
       body = '<div class="qbody">' + esc(q.statement) + '</div>';
@@ -3544,41 +3961,33 @@ window.QuizPuzzles = {"wordsearch": {"size": 12, "rows": ["CCTAPIRSHGWP", "RROPM
     }).length;
     if (blank > 0 && !window.confirm('아직 ' + blank + '문항이 비어 있어요.\n빈 문항은 오답으로 처리돼요. 2차 채점할까요?')) { return; }
 
-    var rows2 = [], fixed = [], still = [];
-    QS.forEach(function (q) {
-      var prev = null;
-      ((u.lastResult && u.lastResult.rows) || []).forEach(function (r) { if (r.id === q.id) { prev = r; } });
-      if (s.ids.indexOf(q.id) === -1) {
-        rows2.push({ id: q.id, correct: prev ? !!prev.correct : true, given: prev ? String(prev.given || '') : '' });
+    var h = sessionHash();
+    var btn = $('#btn-r2-submit');
+    if (!h) { toast('다시 로그인해 주세요.'); logout(); return; }
+    if (btn) { btn.disabled = true; btn.textContent = '채점 중…'; }
+    apiCall('submit2', { id: u.id, pwHash: h, answers: s.answers || {} }, function (d) {
+      if (btn) { btn.disabled = false; btn.textContent = '🔄 2차 제출하고 채점하기'; }
+      if (!d || d.ok !== true) {
+        toast('2차 채점을 하지 못했어요. ' + apiErrorText(d));
         return;
       }
-      var raw = (s.answers || {})[q.id];
-      var ok = C.isCorrect(q, raw);
-      rows2.push({ id: q.id, correct: ok, given: String(raw == null ? '' : raw) });
-      if (ok) { fixed.push(q.id); } else { still.push(q.id); }
+      var per = META.pointsPer || 2;
+      var wrong2 = (d.wrong2 || []).map(Number);
+      s.done = true;
+      s.at = Date.now();
+      u.score2 = Number(d.score2) || 0;
+      u.correct2 = Number(d.correct2) || Math.round(u.score2 / per);
+      u.wrong2 = wrong2.slice(0);
+      u.round2At = Date.now();
+      u.round2Times = (u.round2Times || 0) + 1;
+      u.rankInfo = { rank: Number(d.rank) || 0, total: Number(d.totalInClass) || 0 };
+      u.lastResult2 = {
+        score: u.score2, correct: u.correct2, wrong: wrong2.slice(0), rows: [],
+        at: Date.now(), fixed: (d.fixed || []).map(Number), review: d.review || {}
+      };
+      saveNow();
+      showResult();
     });
-
-    var correct2 = (s.baseCorrect || 0) + fixed.length;
-    var score2 = correct2 * META.pointsPer;
-    s.done = true; s.score = score2; s.correct = correct2; s.wrong = still; s.at = Date.now();
-    u.score2 = score2; u.correct2 = correct2; u.wrong2 = still; u.round2At = Date.now();
-    u.round2Times = (u.round2Times || 0) + 1;
-    u.lastResult2 = {
-      score: score2, correct: correct2, wrong: still, rows: rows2,
-      at: Date.now(), fixed: fixed,
-      answers: JSON.parse(JSON.stringify(s.answers || {}))
-    };
-    saveNow();
-    if (syncURL) {
-      var sp = C.parseStudentId(u.id);
-      syncPost({
-        v: 1, quiz: QUIZ_ID, id: u.id, cls: sp.ok ? sp.classKey : '', isRound2: true,
-        score: u.score || 0, correct: u.correct || 0, wrong: u.wrong || [], total: QS.length,
-        score2: score2, correct2: correct2, wrong2: still,
-        elapsedMs: u.elapsedMs || 0, submittedAt: u.submittedAt || Date.now(), attempts: u.attempts || 1
-      });
-    }
-    showResult();
   }
 
   /* --------------------------------------------------------------- 제출 */
@@ -3587,44 +3996,59 @@ window.QuizPuzzles = {"wordsearch": {"size": 12, "rows": ["CCTAPIRSHGWP", "RROPM
     var un = QS.length - n;
     var msg = un > 0
       ? '아직 ' + un + '문항이 비어 있어요.\n빈 문항은 0점 처리돼요. 그래도 제출할까요?'
-      : '50문항을 모두 풀었어요. 제출할까요?';
+      : QS.length + '문항을 모두 풀었어요. 제출할까요?';
     if (!window.confirm(msg)) { return; }
 
     var u = user();
-    var res = C.gradeAll(QS, u.answers, META.pointsPer);
-    var elapsed = u.startedAt ? (Date.now() - u.startedAt) : 0;
-    /* 1차 답안이 바뀌면 지난 2차 기록은 뜻이 없어지므로 새로 시작한다 */
-    if (u.score2 != null) {
-      var prevWrong = (u.lastResult && u.lastResult.wrong) || [];
-      var sameWrong = prevWrong.length === res.wrong.length && prevWrong.every(function (id, i) { return id === res.wrong[i]; });
-      if (res.score !== (u.lastResult ? u.lastResult.score : res.score) || !sameWrong) {
-        u.score2 = null; u.correct2 = null; u.wrong2 = null; u.round2At = null;
-        u.lastResult2 = null; u.r2 = null;
+    var h = sessionHash();
+    var btn = $('#btn-submit');
+    if (!h) { toast('다시 로그인해 주세요.'); logout(); return; }
+    if (btn) { btn.disabled = true; btn.textContent = '채점 중…'; }
+    var startedAt = u.startedAt || Date.now();
+    apiCall('submit1', {
+      id: u.id, pwHash: h,
+      answers: u.answers || {},
+      elapsedMs: Math.max(0, Date.now() - startedAt),
+      submittedAt: Date.now()
+    }, function (d) {
+      if (btn) { btn.disabled = false; btn.textContent = '🔁 다시 채점하기'; }
+      if (!d || d.ok !== true) {
+        toast('채점하지 못했어요. ' + apiErrorText(d));
+        return;
       }
-    }
-    u.submitted = true;
-    u.attempts = (u.attempts || 0) + 1;
-    u.lastResult = {
-      score: res.score, correct: res.correct, wrong: res.wrong, rows: res.rows,
-      elapsedMs: elapsed, at: Date.now(), answers: JSON.parse(JSON.stringify(u.answers))
-    };
-    var best = u.best;
-    if (!best || res.score > best.score || (res.score === best.score && elapsed < (best.elapsedMs || Infinity))) {
-      u.best = { score: res.score, correct: res.correct, wrong: res.wrong, elapsedMs: elapsed, submittedAt: Date.now() };
-      u.score = res.score; u.correct = res.correct; u.wrong = res.wrong;
-      u.elapsedMs = elapsed; u.submittedAt = Date.now();
-    }
-    saveNow();
-    if (syncURL) {
-      var sp = C.parseStudentId(u.id);
-      syncPost({
-        v: 1, quiz: QUIZ_ID, id: u.id, cls: sp.ok ? sp.classKey : '',
-        score: u.score || res.score, correct: u.correct || 0, total: QS.length,
-        wrong: u.wrong || [], elapsedMs: u.elapsedMs || elapsed, submittedAt: u.submittedAt || Date.now(),
-        attempts: u.attempts || 1
+      var per = META.pointsPer || 2;
+      var attemptWrong = (d.wrongIds || []).map(Number);
+      var officialWrong = (d.officialWrongIds || attemptWrong).map(Number);
+      var rows = QS.map(function (q) {
+        var v = (u.answers || {})[q.id];
+        return { id: q.id, correct: attemptWrong.indexOf(q.id) === -1, given: (v == null ? '' : String(v)) };
       });
-    }
-    showResult();
+      u.submitted = true;
+      u.attempts = Number(d.attempts) || ((u.attempts || 0) + 1);
+      u.score = Number(d.officialScore != null ? d.officialScore : d.score1) || 0;
+      u.correct = Math.round(u.score / per);
+      u.wrong = officialWrong.slice(0);
+      u.elapsedMs = Number(d.elapsedMs) || 0;
+      u.submittedAt = Date.now();
+      u.rankInfo = { rank: Number(d.rank) || 0, total: Number(d.totalInClass) || 0 };
+      u.lastResult = {
+        score: Number(d.score1) || 0, correct: Number(d.correct1) || 0,
+        wrong: attemptWrong.slice(0), rows: rows,
+        elapsedMs: u.elapsedMs, at: Date.now(),
+        answers: JSON.parse(JSON.stringify(u.answers || {}))
+      };
+      /* 1차 오답이 바뀌면 지난 2차 기록은 뜻이 없어진다 (서버도 함께 지운다) */
+      if (u.score2 != null) {
+        var sameWrong = (u.wrong2 != null) && officialWrong.length === (u.lastWrongOfficial || []).length;
+        if (!sameWrong) {
+          u.score2 = null; u.correct2 = null; u.wrong2 = null; u.round2At = null;
+          u.lastResult2 = null; u.r2 = null;
+        }
+      }
+      u.lastWrongOfficial = officialWrong.slice(0);
+      saveNow();
+      showResult();
+    });
   }
 
   /* --------------------------------------------------------------- 결과 */
@@ -3638,16 +4062,15 @@ window.QuizPuzzles = {"wordsearch": {"size": 12, "rows": ["CCTAPIRSHGWP", "RROPM
     scr.hidden = false;
     var res = u.lastResult;
     var p = C.parseStudentId(u.id);
-    var ranking = C.classEntries(db, u.id);
-    var mine = null;
-    ranking.forEach(function (e) { if (e.isMe) { mine = e; } });
     var total = QS.length * META.pointsPer;
-    var pct = Math.round(res.score / total * 100);
+    var pct = total ? Math.round(res.score / total * 100) : 0;
     var medal = pct >= 90 ? '🏆' : pct >= 75 ? '🥈' : pct >= 50 ? '🥉' : '🌱';
     var title = pct >= 90 ? '완벽에 가까워요!' : pct >= 75 ? '아주 잘했어요!' : pct >= 50 ? '좋아요, 조금만 더!' : '여기서 한 번 더!';
 
+    var rank = u.rankInfo || { rank: 0, total: 0 };
     var has2 = !!(u.score2 != null && u.lastResult2);
-    var reviewRes = has2 ? u.lastResult2 : res;
+    /* 2차까지 마치면, 1차에 틀렸던 문항 전부에 서버가 준 정답·해설을 붙여 보여 준다 */
+    var reviewRes = has2 ? { wrong: (res.wrong || []).slice(0), rows: res.rows, review: (u.lastResult2.review || {}) } : res;
     var roundCard = '';
     if (has2) {
       var fixedN = (u.lastResult2.fixed || []).length;
@@ -3670,14 +4093,9 @@ window.QuizPuzzles = {"wordsearch": {"size": 12, "rows": ["CCTAPIRSHGWP", "RROPM
       if ((u.wrong2 || []).length) {
         roundBtn = '<button class="btn btn-round btn-block" id="btn-round2">🔄 남은 ' + u.wrong2.length + '문항 다시 풀기</button>';
       }
-    } else if (res.wrong.length) {
-      roundBtn = '<button class="btn btn-round btn-block" id="btn-round2">🔄 틀린 문제 다시 풀기 (' + res.wrong.length + '문항)</button>';
+    } else if ((u.wrong || []).length) {
+      roundBtn = '<button class="btn btn-round btn-block" id="btn-round2">🔄 틀린 문제 다시 풀기 (' + u.wrong.length + '문항)</button>';
     }
-    var rankRows = ranking.map(function (e) {
-      return '<tr class="' + (e.isMe ? 'me' : '') + '"><td class="rk">' + e.rank + '</td>' +
-        '<td>' + esc(e.id) + (e.seed ? '<span class="seed">샘플</span>' : '') + (e.isMe ? ' 👈' : '') + '</td>' +
-        '<td><b>' + e.score + '</b></td><td>' + e.correct + '</td><td>' + fmtTime(e.elapsedMs) + '</td></tr>';
-    }).join('');
 
     scr.innerHTML =
       '<div class="result-hero">' +
@@ -3687,24 +4105,21 @@ window.QuizPuzzles = {"wordsearch": {"size": 12, "rows": ["CCTAPIRSHGWP", "RROPM
       '</div>' +
       '<div class="stat-row">' +
       '<div class="stat"><b>' + res.correct + '</b><span>맞힌 문항</span></div>' +
-      '<div class="stat"><b>' + (mine ? mine.rank + '위' : '-') + '</b><span>우리 반 등수</span></div>' +
+      '<div class="stat"><b>' + (rank.rank ? rank.rank + '위' : '-') + '</b><span>우리 반 등수</span></div>' +
       '<div class="stat"><b>' + fmtTime(res.elapsedMs) + '</b><span>걸린 시간</span></div>' +
       '</div>' +
       '<p class="rank-note" id="sync-status" style="text-align:center;margin-top:6px" hidden></p>' +
-      (u.best && u.best.score > res.score ? '<p class="rank-note" style="text-align:center;margin-top:8px">이번 점수는 ' + res.score + '점이에요. 등수에는 가장 좋은 점수 <b>' + u.best.score + '점</b>이 반영돼요.</p>' : '') +
+      (u.score > res.score ? '<p class="rank-note" style="text-align:center;margin-top:8px">이번 점수는 ' + res.score + '점이에요. 등수에는 가장 좋은 점수 <b>' + u.score + '점</b>이 반영돼요.</p>' : '') +
       '<div class="card rank-card">' +
       '<div class="rank-head"><h3>🏫 ' + esc(p.className) + ' 등수</h3>' +
-      '<span class="sub">내 반 친구들만 보여요</span></div>' +
-      '<table class="rank-table"><thead><tr><th>등수</th><th>학번</th><th>점수</th><th>정답</th><th>시간</th></tr></thead>' +
-      '<tbody>' + (rankRows || '<tr><td colspan="5" style="color:#8b8d90;font-size:12px">아직 우리 반 기록이 없어요.</td></tr>') + '</tbody></table>' +
-      '<p class="rank-note">' + (ranking.length ? '우리 반 평균 <b>' + classAvg(ranking) + '점</b> · 참여 ' + ranking.length + '명<br>' : '') +
-      '🔒 다른 반 등수는 보이지 않아요. "샘플"은 체험용 예시 기록이에요.<br>' +
-      '등수는 <b>가장 좋은 점수</b> → 같은 점수면 <b>빠른 시간</b> 순서로 정해져요.</p>' +
+      '<span class="sub">내 등수만 보여요</span></div>' +
+      '<p class="rank-big">' + (rank.rank ? '<b>' + rank.rank + '</b>위 <span>/ ' + (rank.total || 1) + '명</span>' : '<span>아직 우리 반 기록이 없어요.</span>') + '</p>' +
+      '<p class="rank-note">🔒 친구들 점수는 보이지 않아요. 등수는 <b>가장 좋은 점수</b> → 같은 점수면 <b>빠른 시간</b> 순서로 서버가 매겨요.</p>' +
       '</div>' +
       roundCard +
       '<div class="card" style="margin-top:14px">' +
       '<div class="rank-head"><h3>' + (has2 ? '📝 2차 오답 노트' : '📝 오답 노트') + '</h3>' +
-      '<span class="sub">' + (has2 ? '아직 ' + reviewRes.wrong.length + '문항 틀렸어요' : reviewRes.wrong.length + '문항 틀렸어요') + '</span></div>' +
+      '<span class="sub">' + (has2 ? '1차 오답 ' + reviewRes.wrong.length + '문항 · 남은 오답 ' + (u.wrong2 || []).length + '문항' : reviewRes.wrong.length + '문항 틀렸어요') + '</span></div>' +
       reviewHTML(reviewRes) +
       '</div>' +
       '<div class="submit-bar">' +
@@ -3713,16 +4128,16 @@ window.QuizPuzzles = {"wordsearch": {"size": 12, "rows": ["CCTAPIRSHGWP", "RROPM
       '<button class="btn btn-ghost btn-block" id="btn-retry">🔄 답안 지우고 새로 풀기</button>' +
       '<button class="btn btn-ghost btn-block" id="btn-logout">🚪 로그아웃</button>' +
       '</div>' +
-      '<div class="foot"><h4>📌 저장 · 배포 안내</h4>' +
-      '<p>이 퀴즈는 <b>GitHub Pages</b>(kyonakyona.github.io/english-quiz-18)에 배포되어 있어요. 점수와 등수는 <b>이 기기(브라우저 localStorage)</b>에 저장되고, 같은 학번+비밀번호로 다시 들어오면 그대로 이어져요.</p>' +
-      (syncURL ? '<p>제출하면 <b>선생님 대시보드</b>로도 함께 전송돼요.</p>' : '') + '</div>';
+      '<div class="foot"><h4>📌 채점 안내</h4>' +
+      '<p>채점은 <b>선생님 서버</b>에서 해요. 점수와 등수는 서버에 저장되고, 같은 학번+비밀번호로 다시 들어오면 그대로 이어져요.</p>' +
+      '<p>정답과 해설은 <b>2차 풀이를 마치면</b> 서버가 내려줘요.</p></div>';
 
     paintSyncStatus();
     var r2b = $('#btn-round2');
     if (r2b) {
       r2b.addEventListener('click', function () {
         if (has2) { startRound2(u.wrong2, u.correct2, u.wrong2); }
-        else { startRound2(res.wrong, res.correct, res.wrong); }
+        else { startRound2(u.wrong, res.correct, u.wrong); }
       });
     }
     var r2c = $('#btn-round2-continue');
@@ -3731,7 +4146,7 @@ window.QuizPuzzles = {"wordsearch": {"size": 12, "rows": ["CCTAPIRSHGWP", "RROPM
     $('#btn-retry').addEventListener('click', function () {
       if (!window.confirm('지금까지 쓴 답안을 모두 지우고 처음부터 다시 풀까요?\n(등수에는 가장 좋은 점수가 남아요)')) { return; }
       u.answers = {};
-      u.ui = { cw: {}, ws: [], ladder: {}, match: [], spell: {}, guess: {}, tab: 'crossword' };
+      u.ui = freshUI();
       u.startedAt = Date.now();
       u.lastResult = null;
       u.r2 = null; u.score2 = null; u.correct2 = null; u.wrong2 = null;
@@ -3740,7 +4155,7 @@ window.QuizPuzzles = {"wordsearch": {"size": 12, "rows": ["CCTAPIRSHGWP", "RROPM
       showQuiz();
     });
     $('#btn-logout').addEventListener('click', logout);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    try { window.scrollTo({ top: 0, behavior: 'smooth' }); } catch (e) { }
   }
 
   function classAvg(list) {
@@ -3750,6 +4165,7 @@ window.QuizPuzzles = {"wordsearch": {"size": 12, "rows": ["CCTAPIRSHGWP", "RROPM
   }
 
   function qSummary(q) {
+    if (q.ww) { return String(q.prompt || '').replace(/[{}]/g, ''); }
     switch (q.type) {
       case 'crossword': return '[' + (q.dir === 'A' ? '가로' : '세로') + ' ' + q.num + '] ' + q.clue;
       case 'wordsearch': return '뜻: ' + q.clue;
@@ -3758,32 +4174,38 @@ window.QuizPuzzles = {"wordsearch": {"size": 12, "rows": ["CCTAPIRSHGWP", "RROPM
       case 'match': return q.word + ' ↔ ' + q.meaning;
       case 'spell': return '뜻: ' + q.meaning;
       case 'ox': return q.statement;
-      case 'guess': return '영영풀이: ' + q.clue + ' (' + q.word.length + '글자)';
+      case 'guess': return '영영풀이: ' + q.clue + ' (' + q.len + '글자)';
       case 'choice': return q.question;
       default: return '';
     }
   }
 
   function reviewHTML(res) {
-    var wrong = res.wrong.slice(0);
+    var wrong = (res.wrong || []).slice(0);
     if (!wrong.length) {
-      return '<p style="font-size:13px;color:#2f6b57;font-weight:800;padding:12px 0">🎉 50문항을 모두 맞혔어요! 완벽해요.</p>';
+      return '<p style="font-size:13px;color:#2f6b57;font-weight:800;padding:12px 0">🎉 ' + QS.length + '문항을 모두 맞혔어요! 완벽해요.</p>';
     }
-    return '<div class="review-list">' + wrong.map(function (id) {
+    var review = res.review || null;
+    var locked = !review;
+    var head = locked
+      ? '<p class="rank-note" style="margin:0 0 10px">🔒 정답과 해설은 <b>2차 풀이를 마치면</b> 볼 수 있어요. 지금은 내가 쓴 답만 확인할 수 있어요.</p>'
+      : '';
+    return head + '<div class="review-list">' + wrong.map(function (id) {
       var q = byId[id];
       var row = null;
-      res.rows.forEach(function (r) { if (r.id === id) { row = r; } });
+      (res.rows || []).forEach(function (r) { if (r.id === id) { row = r; } });
       var given = resultAnswerText(q, row ? row.given : '');
-      var correct = q.displayAnswer || q.answer;
-      var sub = (q.accept && q.accept.length) ? ' <span style="color:#8b8d90;font-weight:600">(허용: ' + q.accept.map(esc).join(', ') + ')</span>' : '';
-      return '<div class="review bad">' +
-        '<div class="review-top"><span class="badge bad">오답</span>' +
+      var info = review ? review[String(id)] : null;
+      var body = '<div class="review bad">' +
+        '<div class="review-top"><span class="badge bad">' + (locked ? '내 답' : (info && info.ok ? '고침' : '오답')) + '</span>' +
         '<span style="font-size:11px;color:#8b8d90;font-weight:800">' + id + '번 · ' + esc(typeName(q.type)) + '</span></div>' +
         '<div class="review-q">' + esc(qSummary(q)) + '</div>' +
-        '<div class="ans-line"><span class="lb">내 답</span><span class="mine">' + esc(given) + '</span></div>' +
-        '<div class="ans-line"><span class="lb">정답</span><span class="right">' + esc(correct) + '</span>' + sub + '</div>' +
-        '<div class="explain">💡 ' + esc(q.explain) + '</div>' +
-        '</div>';
+        '<div class="ans-line"><span class="lb">내 답</span><span class="mine">' + esc(given) + '</span></div>';
+      if (info) {
+        body += '<div class="ans-line"><span class="lb">정답</span><span class="right">' + esc(info.correct || '') + '</span></div>' +
+          '<div class="explain">💡 ' + esc(info.explain || '') + '</div>';
+      }
+      return body + '</div>';
     }).join('') + '</div>';
   }
 
@@ -3837,13 +4259,11 @@ window.QuizPuzzles = {"wordsearch": {"size": 12, "rows": ["CCTAPIRSHGWP", "RROPM
   }
 
   /* 교사용 비밀번호는 해시로만 보관한다 — 페이지 소스에도 원문이 남지 않게. */
-  function isTeacherPassword(pw) {
-    if (!pw) { return false; }
-    var plain = META.teacherPassword || [];
-    if (plain.indexOf(pw) !== -1) { return true; }
-    var hashes = META.teacherPasswordHash || [];
-    return hashes.indexOf(C.hashPassword('teacher', pw)) !== -1;
-  }
+  /* 교사 비밀번호는 서버(Code.gs)에서만 검증한다. */
+  var CLIENT_NEVER_HOLDS_PASSWORD = true;
+
+  var teacherData = null;
+  var teacherPw = '';
 
   function teacherGate() {
     var scr = $('#screen-teacher');
@@ -3860,26 +4280,60 @@ window.QuizPuzzles = {"wordsearch": {"size": 12, "rows": ["CCTAPIRSHGWP", "RROPM
       '<div class="id-preview" id="teacher-msg" style="min-height:0;padding:0;background:transparent"></div>' +
       '<button class="btn btn-primary btn-block" id="teacher-go" style="font-size:16px;padding:14px">교사용 열기</button>' +
       '</div>' +
-      '<p class="login-foot">🔒 교사용 비밀번호를 입력해 주세요.<br>' +
+      '<p class="login-foot">🔒 교사용 비밀번호는 <b>서버에서</b> 확인해요. 학생 화면에는 없어요.<br>' +
       '이 화면 주소 뒤에 <b>?mode=teacher</b>를 붙여 즐겨찾기해 두면 학생 화면을 거치지 않고 바로 열려요.</p>' +
       '<div style="max-width:320px;margin:14px auto 0"><button class="btn btn-ghost btn-block" id="teacher-back">← 학생 화면으로</button></div>' +
       '</div>';
     $('#teacher-back').addEventListener('click', backToStudent);
     var go = function () {
       var pw = $('#teacher-pw').value;
-      if (!isTeacherPassword(pw)) {
-        var m = $('#teacher-msg');
+      var m = $('#teacher-msg');
+      var btn = $('#teacher-go');
+      if (!pw) {
         m.className = 'id-preview bad';
-        m.style.background = 'transparent';
-        m.textContent = '⚠️ 비밀번호가 맞지 않아요. 다시 입력해 주세요.';
+        m.textContent = '비밀번호를 입력해 주세요.';
         return;
       }
-      renderTeacherScreen();
+      if (btn) { btn.disabled = true; btn.textContent = '확인 중…'; }
+      m.className = 'id-preview';
+      m.textContent = '☁️ 서버에서 확인하는 중…';
+      apiCall('teacherList', { teacherPw: pw }, function (d) {
+        if (btn) { btn.disabled = false; btn.textContent = '교사용 열기'; }
+        if (d && d.ok === true) {
+          teacherPw = pw;
+          teacherData = d;
+          renderTeacherScreen();
+          renderTeacherPanels($('#teacher-body'));
+          return;
+        }
+        m.className = 'id-preview bad';
+        m.style.background = 'transparent';
+        m.textContent = (d && d.error === 'pw')
+          ? '⚠️ 비밀번호가 맞지 않아요. 다시 입력해 주세요.'
+          : '⚠️ ' + apiErrorText(d);
+      });
     };
     $('#teacher-go').addEventListener('click', go);
     $('#teacher-pw').addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); go(); } });
     var input = $('#teacher-pw');
     if (input) { setTimeout(function () { input.focus(); }, 120); }
+  }
+
+  function loadTeacherList(after) {
+    if (!teacherPw) { if (after) { after(); } return; }
+    apiCall('teacherList', { teacherPw: teacherPw }, function (d) {
+      if (d && d.ok === true) { teacherData = d; }
+      else if (d && d.error === 'pw') {
+        teacherPw = '';
+        teacherData = null;
+        toast('교사 비밀번호가 맞지 않아요. 다시 열어 주세요.');
+        if (after) { after(); }
+        return;
+      } else {
+        toast(apiErrorText(d));
+      }
+      if (after) { after(); }
+    });
   }
 
   function renderTeacherScreen() {
@@ -3896,56 +4350,54 @@ window.QuizPuzzles = {"wordsearch": {"size": 12, "rows": ["CCTAPIRSHGWP", "RROPM
 
   function renderTeacherPanels(host) {
     var box = host;
-    var vdb = viewDB();
-    var summary = C.classSummary(vdb);
-    var all = [];
-    summary.forEach(function (c) {
-      c.entries.forEach(function (e) {
-        all.push({ e: e, cls: c });
-      });
+    var data = teacherData;
+    if (!data) {
+      box.innerHTML = '<div class="card"><p class="rank-note">교사용 자료를 불러오지 못했어요. [🔄 새로고침]을 눌러 주세요.</p></div>';
+      return;
+    }
+    var rows = (data.rows || []).slice(0);
+    var byClass = {};
+    rows.forEach(function (r) {
+      var key = r.classKey || String(r.id).slice(0, 2);
+      if (!byClass[key]) { byClass[key] = { key: key, name: classNameOf(key), count: 0, sum: 0, best: 0, best2: null }; }
+      var c = byClass[key];
+      c.count++;
+      c.sum += r.score;
+      if (r.score > c.best) { c.best = r.score; }
+      if (r.score2 != null && (c.best2 == null || r.score2 > c.best2)) { c.best2 = r.score2; }
     });
-    all.sort(function (a, b) {
-      if (a.e.classKey !== b.e.classKey) { return a.e.classKey.localeCompare(b.e.classKey); }
-      return a.e.rank - b.e.rank;
-    });
-
-    var tiles = summary.map(function (c) {
-      return '<div class="t-class"><b>' + esc(c.className) + '</b>' +
+    var keys = Object.keys(byClass).sort();
+    var tiles = keys.map(function (k) {
+      var c = byClass[k];
+      var avg = c.count ? Math.round((c.sum / c.count) * 10) / 10 : 0;
+      return '<div class="t-class"><b>' + esc(c.name) + '</b>' +
         '<span>' + c.count + '명 · 최고 ' + c.best + '점' + (c.best2 != null ? ' · 2차 최고 ' + c.best2 + '점' : '') + '</span>' +
-        '<div class="avg">' + c.avg + '<span style="font-size:11px;color:#8b8d90;font-weight:700"> 점 평균</span></div></div>';
+        '<div class="avg">' + avg + '<span style="font-size:11px;color:#8b8d90;font-weight:700"> 점 평균</span></div></div>';
     }).join('') || '<p style="font-size:12px;color:#8b8d90">아직 제출한 학생이 없어요.</p>';
 
-    var rows = all.map(function (r) {
-      var u = db.users[r.e.id];
-      var wrongs = (r.e.wrong || []).join(' ');
-      return '<tr><td><b>' + esc(r.e.id) + '</b>' + (r.e.seed ? '<span class="seed">샘플</span>' : '') + '</td>' +
-        '<td>' + esc(r.e.className) + '</td>' +
-        '<td><b style="color:#a8751c">' + r.e.score + '</b></td>' +
-        '<td>' + (r.e.score2 != null ? '<b style="color:#2f6b57">' + r.e.score2 + '</b>' : '<span style="color:#8b8d90">-</span>') + '</td>' +
-        '<td>' + r.e.correct + '/50</td>' +
-        '<td>' + fmtTime(r.e.elapsedMs) + '</td>' +
-        '<td class="wrongs">' + esc(wrongs || '없음') + '</td>' +
-        '<td>' + (u && !r.e.seed ? '<button class="btn btn-ghost btn-sm" data-reset="' + esc(r.e.id) + '">비번 초기화</button>' : '') + '</td></tr>';
-    }).join('');
-    Object.keys(vdb.users || {}).forEach(function (k) {
-      var u = vdb.users[k];
-      if (!u || u.submitted) { return; }
-      var p = C.parseStudentId(k);
-      var n = 0;
-      QS.forEach(function (q) {
-        var v = u.answers ? u.answers[q.id] : null;
-        if (v != null && String(v) !== '' && String(v).indexOf('·') === -1) { n++; }
-      });
-      rows += '<tr><td><b>' + esc(k) + '</b></td><td>' + esc(p.ok ? p.className : '') + '</td>' +
-        '<td style="color:#8b8d90">-</td><td style="color:#8b8d90">-</td><td>' + n + '/' + QS.length + '</td><td>-</td>' +
-        '<td class="wrongs" style="color:#8b8d90">🕒 아직 제출 전</td><td></td></tr>';
+    var all = rows.slice(0).sort(function (a, b) {
+      var ka = a.classKey || '', kb = b.classKey || '';
+      if (ka !== kb) { return ka.localeCompare(kb); }
+      if (b.score !== a.score) { return b.score - a.score; }
+      return (a.elapsedMs || 0) - (b.elapsedMs || 0);
     });
+    var tableRows = all.map(function (r) {
+      return '<tr><td><b>' + esc(r.id) + '</b></td>' +
+        '<td>' + esc(classNameOf(r.classKey || String(r.id).slice(0, 2))) + '</td>' +
+        '<td><b style="color:#a8751c">' + r.score + '</b></td>' +
+        '<td>' + (r.score2 != null ? '<b style="color:#2f6b57">' + r.score2 + '</b>' : '<span style="color:#8b8d90">-</span>') + '</td>' +
+        '<td>' + r.correct + '/' + (r.total || QS.length) + '</td>' +
+        '<td>' + fmtTime(r.elapsedMs) + '</td>' +
+        '<td class="wrongs">' + esc((r.wrong || []).join(' ') || '없음') + '</td>' +
+        '<td style="white-space:nowrap"><button class="btn btn-ghost btn-sm" data-reset="' + esc(r.id) + '">비번 초기화</button>' +
+        '<button class="btn btn-ghost btn-sm" data-del="' + esc(r.id) + '" title="기록 삭제">🗑</button></td></tr>';
+    }).join('');
 
-    var stats = C.questionStats(vdb, QS).slice(0).sort(function (a, b) { return a.rate - b.rate; });
+    var stats = (data.stats || []).slice(0).sort(function (a, b) { return a.rate - b.rate; });
     var statsHTML = stats.map(function (s) {
       var q = byId[s.id];
       var low = s.rate < 50;
-      return '<tr><td><b>' + s.id + '</b></td><td>' + esc(typeName(q.type)) + '</td>' +
+      return '<tr><td><b>' + s.id + '</b></td><td>' + esc(q ? typeName(q.type) : '') + '</td>' +
         '<td><div class="bar-wrap"><div class="bar"><i class="' + (low ? 'low' : '') + '" style="width:' + s.rate + '%"></i></div>' +
         '<span style="font-size:10.5px;font-weight:800;color:' + (low ? '#9b2c3a' : '#2f6b57') + '">' + s.rate + '%</span></div></td>' +
         '<td style="font-size:10.5px;color:#8b8d90">' + s.wrongCount + '명 오답</td></tr>';
@@ -3953,57 +4405,51 @@ window.QuizPuzzles = {"wordsearch": {"size": 12, "rows": ["CCTAPIRSHGWP", "RROPM
 
     box.innerHTML =
       '<div class="card" style="margin-bottom:12px">' +
-      '<div class="rank-head"><h3>☁️ 실시간 공유</h3><span class="sub">' + esc(syncSummaryText()) + '</span></div>' +
-      '<p class="rank-note" style="margin:2px 0 8px">' + syncNoteHTML() + '</p>' +
+      '<div class="rank-head"><h3>☁️ 서버 기록</h3><span class="sub">' + (data.count || 0) + '명 · ' + clockText(data.at) + '</span></div>' +
+      '<p class="rank-note" style="margin:2px 0 8px">학생이 제출할 때마다 서버에 쌓여요. 아래 [🔄 새로고침]으로 최신 기록을 불러옵니다.</p>' +
       '<div style="display:flex;gap:8px;flex-wrap:wrap">' +
-      '<button class="btn btn-ghost btn-sm" id="sync-now">🔄 지금 불러오기</button>' +
-      '<button class="btn btn-ghost btn-sm" id="sync-setup">⚙️ 공유 주소 설정</button>' +
+      '<button class="btn btn-ghost btn-sm" id="sync-now">🔄 새로고침</button>' +
+      '<button class="btn btn-ghost btn-sm" id="sync-setup">⚙️ 서버 주소 설정</button>' +
       '</div></div>' +
       '<div class="seg" id="t-seg"><button class="on" data-tpane="class">반별 요약</button>' +
       '<button data-tpane="students">학생별 기록</button><button data-tpane="stats">문항별 정답률</button></div>' +
       '<div id="tpane"></div>' +
       '<div style="display:grid;gap:8px;margin-top:14px">' +
       '<button class="btn btn-forest btn-block" id="csv-btn">📊 CSV로 내보내기 (엑셀용)</button>' +
-      '<button class="btn btn-ghost btn-block" id="csv-clear">🗑️ 체험용 샘플 기록 지우기</button>' +
       '</div>' +
       '<p class="qr-tip" style="margin-top:12px">CSV는 한글 깨짐 방지를 위해 UTF-8 BOM으로 저장돼요. 엑셀에서 바로 열면 됩니다.</p>';
 
     function pane(name) {
-      var host = $('#tpane');
+      var host2 = $('#tpane');
       if (name === 'class') {
-        var inProgress = [];
-        Object.keys(db.users).forEach(function (k) {
-          var u = db.users[k];
-          if (!u || u.submitted) { return; }
-          var n = 0;
-          QS.forEach(function (q) {
-            var v = u.answers ? u.answers[q.id] : null;
-            if (v != null && String(v) !== '' && String(v).indexOf('·') === -1) { n++; }
-          });
-          inProgress.push('<b>' + esc(k) + '</b> ' + n + '/50');
-        });
-        host.innerHTML = '<div class="t-summary">' + tiles + '</div>' +
-          (inProgress.length ? '<p class="rank-note">🕒 아직 제출 전: ' + inProgress.join(' · ') + '</p>' : '') +
-          '<p class="rank-note">학생 화면에는 자기 반 등수만 보여요. 여기(교사용)에서는 전체 반을 볼 수 있어요.</p>';
+        host2.innerHTML = '<div class="t-summary">' + tiles + '</div>' +
+          '<p class="rank-note">학생 화면에는 <b>자기 반 등수</b>만 보여요. 여기(교사용)에서는 전체 반을 볼 수 있어요.</p>';
       } else if (name === 'students') {
-        host.innerHTML = '<div style="overflow-x:auto"><table class="t-table"><thead><tr>' +
+        host2.innerHTML = '<div style="overflow-x:auto"><table class="t-table t-wide"><thead><tr>' +
           '<th>학번</th><th>반</th><th>1차</th><th>2차</th><th>정답</th><th>시간</th><th>틀린 문항</th><th></th></tr></thead><tbody>' +
-          (rows || '<tr><td colspan="8" style="color:#8b8d90">기록이 없어요.</td></tr>') + '</tbody></table></div>';
-        $$('[data-reset]', host).forEach(function (b) {
+          (tableRows || '<tr><td colspan="8" style="color:#8b8d90">기록이 없어요.</td></tr>') + '</tbody></table></div>';
+        $$('[data-reset]', host2).forEach(function (b) {
           b.addEventListener('click', function () {
             var id = b.getAttribute('data-reset');
-            if (!window.confirm(id + ' 학생의 비밀번호를 지울까요?\n학생이 다시 학번을 입력하면 새 비밀번호를 만들 수 있어요. (답안은 그대로 남아요)')) { return; }
-            if (db.users[id]) {
-              delete db.users[id].pwHash;
-              delete db.users[id].salt;
-              saveNow();
-            }
-            toast(id + ' 비밀번호를 초기화했어요');
-            renderTeacherPanels(host);
+            if (!window.confirm(id + ' 학생의 비밀번호를 지울까요?\n학생이 다시 학번을 입력하면 새 비밀번호를 만들 수 있어요. (답안과 점수는 그대로 남아요)')) { return; }
+            apiCall('teacherResetPw', { id: id, teacherPw: teacherPw }, function (d) {
+              toast(d && d.ok ? id + ' 비밀번호를 초기화했어요' : '초기화하지 못했어요. ' + apiErrorText(d));
+              loadTeacherList(function () { renderTeacherPanels(host); });
+            });
+          });
+        });
+        $$('[data-del]', host2).forEach(function (b) {
+          b.addEventListener('click', function () {
+            var id = b.getAttribute('data-del');
+            if (!window.confirm(id + ' 학생의 기록을 통째로 지울까요?\n점수·답안·비밀번호가 모두 지워지고 되돌릴 수 없어요.')) { return; }
+            apiCall('teacherDelete', { id: id, teacherPw: teacherPw }, function (d) {
+              toast(d && d.ok ? id + ' 기록을 지웠어요' : '지우지 못했어요. ' + apiErrorText(d));
+              loadTeacherList(function () { renderTeacherPanels(host); });
+            });
           });
         });
       } else {
-        host.innerHTML = '<div style="overflow-x:auto"><table class="t-table"><thead><tr>' +
+        host2.innerHTML = '<div style="overflow-x:auto"><table class="t-table"><thead><tr>' +
           '<th>문항</th><th>유형</th><th>정답률</th><th></th></tr></thead><tbody>' +
           (statsHTML || '<tr><td colspan="4" style="color:#8b8d90">아직 데이터가 없어요.</td></tr>') + '</tbody></table></div>' +
           '<p class="rank-note">정답률이 낮은 문항부터 보여요. 수업에서 다시 짚어 줄 문항을 찾아보세요.</p>';
@@ -4018,69 +4464,90 @@ window.QuizPuzzles = {"wordsearch": {"size": 12, "rows": ["CCTAPIRSHGWP", "RROPM
       });
     });
     $('#csv-btn').addEventListener('click', exportCSV);
-    $('#csv-clear').addEventListener('click', function () {
-      if (!window.confirm('체험용 샘플 기록 6개를 지울까요? (학생 기록은 그대로 남아요)')) { return; }
-      db.seeds = [];
-      saveNow();
-      renderTeacherPanels(host);
-      toast('샘플 기록을 지웠어요');
+    $('#sync-now').addEventListener('click', function () {
+      toast('서버에서 최신 기록을 불러오는 중…');
+      loadTeacherList(function () { renderTeacherPanels(host); });
     });
-    var sNow = $('#sync-now');
-    if (sNow) {
-      sNow.addEventListener('click', function () {
-        toast(syncURL ? '공유 기록을 불러오는 중…' : '먼저 공유 주소를 넣어 주세요');
-        loadRemote(function () { renderTeacherPanels(host); });
-      });
-    }
-    var sSet = $('#sync-setup');
-    if (sSet) { sSet.addEventListener('click', openSyncSetup); }
-    if (syncURL && !remote.busy && (Date.now() - (remote.at || remote.tried || 0) > 15000)) {
-      loadRemote(function () { renderTeacherPanels(host); });
-    }
+    $('#sync-setup').addEventListener('click', openSyncSetup);
   }
 
   function openSyncSetup() {
     var root = $('#modal-root');
     root.innerHTML = '<div class="modal" id="modal"><div class="modal-box"><div class="modal-head">' +
-      '<h2>☁️ 공유 주소 설정</h2><button class="sheet-close" id="modal-close">✕</button></div>' +
-      '<div class="field"><label for="sync-input">공유 주소 (웹앱 URL)</label>' +
-      '<input class="input" id="sync-input" type="url" placeholder="https://script.google.com/macros/s/.../exec" value="' + esc(syncURL) + '"></div>' +
-      '<div class="field" style="margin-top:8px"><label for="sync-key">공유 키</label>' +
-      '<input class="input" id="sync-key" type="text" placeholder="선생님만 아는 키" value="' + esc(syncKey) + '"></div>' +
-      '<p class="qr-tip">주소를 넣으면 이 기기에서 만드는 <b>학생용 QR·링크</b>에 공유 주소가 함께 들어가요. 그 링크로 들어온 학생은 제출할 때 자동으로 여기로 모여요. (공유 키는 학생에게 가지 않아요)</p>' +
+      '<h2>⚙️ 채점 서버 주소</h2><button class="sheet-close" id="modal-close">✕</button></div>' +
+      '<div class="field"><label for="sync-input">웹앱 주소 (Apps Script .../exec)</label>' +
+      '<input class="input" id="sync-input" type="url" placeholder="https://script.google.com/macros/s/.../exec" value="' + esc(apiUrl()) + '"></div>' +
+      '<div class="id-preview" id="sync-msg" style="min-height:0;padding:0;background:transparent;font-size:12px"></div>' +
+      '<p class="qr-tip">정답은 이 서버 안에만 있어요. 새로 배포해 주소가 바뀌면 여기에 넣거나, 퀴즈 HTML 의 <b>META.syncUrl</b> 한 줄만 바꾸면 됩니다.</p>' +
       '<div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">' +
       '<button class="btn btn-primary btn-sm" id="sync-save">저장</button>' +
-      '<button class="btn btn-ghost btn-sm" id="sync-clear">연결 끄기</button></div></div></div>';
+      '<button class="btn btn-ghost btn-sm" id="sync-test">연결 확인</button>' +
+      '<button class="btn btn-ghost btn-sm" id="sync-clear">기본값으로</button></div></div></div>';
     $('#modal').addEventListener('click', function (e) { if (e.target.id === 'modal') { closeModal(); } });
     $('#modal-close').addEventListener('click', closeModal);
-    $('#sync-save').addEventListener('click', function () {
+    function msg(text, bad) {
+      var m = $('#sync-msg');
+      m.className = 'id-preview' + (bad ? ' bad' : '');
+      m.textContent = text;
+    }
+    $('#sync-test').addEventListener('click', function () {
       var url = $('#sync-input').value.trim();
-      var key = $('#sync-key').value.trim();
-      if (url && !/^https:\/\//.test(url)) { toast('https:// 로 시작하는 주소를 넣어 주세요'); return; }
-      saveSyncConfig(url, key);
-      remote = { at: 0, rows: null, error: '', busy: false, tried: 0 };
-      closeModal();
-      toast(syncURL ? '공유 주소를 저장했어요' : '공유 연결을 껐어요');
-      if (syncURL) { loadRemote(function () { renderTeacherPanels($('#teacher-body')); }); }
-      else { renderTeacherPanels($('#teacher-body')); }
+      if (!url) { msg('주소를 입력해 주세요', true); return; }
+      msg('연결을 확인하는 중…');
+      apiPing(url, function (err, data) {
+        if (err) { msg('연결하지 못했어요 (' + err + ')', true); return; }
+        if (data && data.service === 'english-quiz-api') { msg('✅ 채점 서버와 연결됐어요'); return; }
+        msg('응답이 채점 서버가 아니에요. 주소를 확인해 주세요.', true);
+      });
     });
     $('#sync-clear').addEventListener('click', function () {
-      saveSyncConfig('', '');
-      remote = { at: 0, rows: null, error: '', busy: false, tried: 0 };
+      setApiUrl('');
+      $('#sync-input').value = apiUrl();
+      msg('기본값(META.syncUrl)으로 돌렸어요');
+    });
+    $('#sync-save').addEventListener('click', function () {
+      var url = $('#sync-input').value.trim();
+      if (url && !/^https:\/\//.test(url)) { msg('https:// 로 시작하는 주소를 넣어 주세요', true); return; }
+      setApiUrl(url);
       closeModal();
-      toast('공유 연결을 껐어요');
-      renderTeacherPanels($('#teacher-body'));
+      toast('채점 서버 주소를 저장했어요');
+      loadTeacherList(function () { renderTeacherPanels($('#teacher-body')); });
     });
   }
 
   function exportCSV() {
-    var csv = C.buildCSV(viewDB(), QS);
+    var data = teacherData;
+    if (!data || !(data.rows || []).length) { toast('내보낼 기록이 없어요'); return; }
+    var lines = [];
+    lines.push(['학번', '학년', '반', '번호', '1차점수', '1차정답수', '2차점수', '2차정답수',
+      '1차틀린문항', '2차틀린문항', '소요시간(분)', '제출시각', '응시횟수'].join(','));
+    var rows = (data.rows || []).slice(0).sort(function (a, b) { return String(a.id).localeCompare(String(b.id)); });
+    function cell(v) {
+      var s = String(v == null ? '' : v);
+      if (/[",\r\n]/.test(s)) { s = '"' + s.replace(/"/g, '""') + '"'; }
+      return s;
+    }
+    rows.forEach(function (r) {
+      var p = C.parseStudentId(r.id);
+      var elapsed = r.elapsedMs ? Math.round(r.elapsedMs / 60000 * 10) / 10 : 0;
+      var when = r.submittedAt ? new Date(r.submittedAt) : null;
+      var stamp = when ? (when.getFullYear() + '-' + pad2(when.getMonth() + 1) + '-' + pad2(when.getDate()) +
+        ' ' + pad2(when.getHours()) + ':' + pad2(when.getMinutes())) : '';
+      lines.push([
+        r.id, p.ok ? p.grade : '', p.ok ? p.cls : '', p.ok ? p.num : '',
+        r.score || 0, r.correct || 0,
+        (r.score2 != null ? r.score2 : ''), (r.score2 != null ? (r.correct2 || 0) : ''),
+        (r.wrong || []).join(' '), (r.wrong2 || []).join(' '),
+        elapsed, stamp, r.attempts || 1
+      ].map(cell).join(','));
+    });
+    var csv = '\uFEFF' + lines.join('\r\n') + '\r\n';
     var blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
     var url = URL.createObjectURL(blob);
     var a = document.createElement('a');
     var d = new Date();
     a.href = url;
-    a.download = 'm2-lesson8-quiz-' + d.getFullYear() + pad2(d.getMonth() + 1) + pad2(d.getDate()) + '.csv';
+    a.download = QUIZ_ID + '-quiz-' + d.getFullYear() + pad2(d.getMonth() + 1) + pad2(d.getDate()) + '.csv';
     document.body.appendChild(a);
     a.click();
     setTimeout(function () { document.body.removeChild(a); URL.revokeObjectURL(url); }, 500);
@@ -4108,11 +4575,7 @@ window.QuizPuzzles = {"wordsearch": {"size": 12, "rows": ["CCTAPIRSHGWP", "RROPM
   }
   /* 학생용 주소에는 공유 주소를 붙인다 (?sync=…) — 이 링크로 들어온 학생은 자동 연결
      단, 퀴즈 파일에 심어 둔 기본 주소와 같으면 붙이지 않는다 (QR·링크가 쓸데없이 길어지지 않게) */
-  function studentShareUrl(base) {
-    if (!base || !syncURL || /[?&]sync=/.test(base)) { return base; }
-    if (syncURL === String(META.syncUrl || '')) { return base; }
-    return base + (base.indexOf('?') === -1 ? '?' : '&') + 'sync=' + encodeURIComponent(syncURL);
-  }
+  function studentShareUrl(base) { return base; }
 
   function openQRModal() {
     var isFile = location.protocol === 'file:';
@@ -4238,5 +4701,6 @@ window.QuizPuzzles = {"wordsearch": {"size": 12, "rows": ["CCTAPIRSHGWP", "RROPM
 })();
 
 </script>
+
 </body>
 </html>
